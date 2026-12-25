@@ -147,6 +147,22 @@ class MainActivity : Activity() {
             )
         }
 
+        bindPicker(
+            R.id.rowBody, R.id.valueBody,
+            R.string.label_body,
+            Prefs.BODIES,
+            { Prefs.body(prefs) },
+            { prefs.edit().putString(Prefs.KEY_BODY, it).apply() }
+        ) { v ->
+            getString(
+                when (v) {
+                    Prefs.BODY_3D_SMALL -> R.string.body_3d_mini
+                    Prefs.BODY_3D_REAL -> R.string.body_3d_model
+                    else -> R.string.body_2d
+                }
+            )
+        }
+
         bindSize()
 
         bindPicker(

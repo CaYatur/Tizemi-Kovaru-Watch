@@ -646,6 +646,7 @@ class PetController(val density: Float) {
     private fun updateDance(dt: Float) {
         val beat = 0.5f // 120 BPM
         val t = stateTime / beat
+        danceBeat = t
         val phase = t - t.toInt()
         bobY = -sin(phase * Math.PI.toFloat()) * petSize * 0.13f
         val step = t.toInt()
@@ -2058,13 +2059,50 @@ class PetController(val density: Float) {
     private val heartPath = Path()
     private val spriteRect = RectF()
 
+    /** Set when the characters are shown in 3D: the newest picture of one, null while there is none. */
+    var shots: ((Hero) -> Shot3D?)? = null
+    private var danceBeat = 0f
+
+    private fun dancing(who: Hero) =
+        if (who == hero) state == PetState.DANCE || state == PetState.CONCERT else partner.act == Partner.Act.DANCE
+
+    /** During a calm-idle glance the character turns to look the other way. */
+    private fun looksRight(): Boolean {
+        val idleGlance = (pose == Pose.IDLE || pose == Pose.BLINK) && state == PetState.IDLE && glanceUntil >= 0f
+        return if (idleGlance) glanceFacing else facingRight || !directional(pose)
+    }
+
+    /** What the 3D body of a character has to do right now. */
+    fun frame3D(who: Hero, f: Frame3D) {
+        val first = who == hero
+        f.pose = if (first) pose else partner.pose
+        f.outfit = outfit
+        f.directional = directional(f.pose)
+        val right = if (first) facingRight else partner.facingRight
+        f.right = right
+        f.look = when {
+            !first -> if (right) 0.8f else -0.8f // mostly towards the other one
+            state == PetState.MEET -> if (right) 1f else -1f
+            state == PetState.IDLE && glanceUntil >= 0f -> if (glanceFacing) 1f else -1f
+            else -> if (right) 0.35f else -0.35f
+        }
+        f.dancing = dancing(who)
+        f.beat = danceBeat
+    }
+
+    /** A drawing only comes alive by rocking and hopping; a body that moves by itself needs less of that. */
+    private fun calmer(p: Pose, who: Hero, shot: Shot3D?): Float = when {
+        shot == null || state == PetState.TRICK || state == PetState.GAME -> 1f
+        dancing(who) || p == Pose.WALK1 || p == Pose.WALK2 || p == Pose.IDLE || p == Pose.BLINK -> 0.3f
+        else -> 1f
+    }
+
     /** Draws the first character into its window whose top-left on screen is (winLeft, winTop). */
     fun drawPet(canvas: Canvas, sprites: Sprites?, winLeft: Float, winTop: Float) {
-        // during a calm-idle glance the character turns to look the other way
-        val idleGlance = (pose == Pose.IDLE || pose == Pose.BLINK) && state == PetState.IDLE && glanceUntil >= 0f
-        val right = if (idleGlance) glanceFacing else facingRight || !directional(pose)
-        body.set(hero, pose, mx - winLeft, my - winTop + bob, rotation, scaleX * (if (right) 1f else -1f), scaleY)
-        drawBody(canvas, sprites, body, state == PetState.FLUNG)
+        val shot = shots?.invoke(hero)
+        val k = calmer(pose, hero, shot)
+        body.set(hero, pose, mx - winLeft, my - winTop + bob * k, rotation * k, scaleX * (if (looksRight()) 1f else -1f), scaleY)
+        drawBody(canvas, sprites, shot, body, state == PetState.FLUNG)
         val ft = focusRemainingText()
         if (ft != null && state != PetState.HELD && state != PetState.FLUNG) drawFocusPill(canvas, winLeft, winTop, ft)
         drawParticles(canvas, winLeft, winTop, partners = false)
@@ -2073,9 +2111,11 @@ class PetController(val density: Float) {
     /** Duo mode: the partner in its own window. */
     fun drawPartner(canvas: Canvas, sprites: Sprites?, winLeft: Float, winTop: Float) {
         val p = partner
+        val shot = shots?.invoke(p.hero)
+        val k = calmer(p.pose, p.hero, shot)
         val flip = if (p.facingRight || !directional(p.pose)) 1f else -1f
-        body.set(p.hero, p.pose, p.x - winLeft, p.y - winTop + p.bob, p.rotation, p.scaleX * flip, p.scaleY)
-        drawBody(canvas, sprites, body, p.act == Partner.Act.FLUNG)
+        body.set(p.hero, p.pose, p.x - winLeft, p.y - winTop + p.bob * k, p.rotation * k, p.scaleX * flip, p.scaleY)
+        drawBody(canvas, sprites, shot, body, p.act == Partner.Act.FLUNG)
         drawParticles(canvas, winLeft, winTop, partners = true)
     }
 
@@ -2093,24 +2133,31 @@ class PetController(val density: Float) {
     }
     private val body = Body()
 
-    private fun drawBody(canvas: Canvas, sprites: Sprites?, b: Body, flying: Boolean) {
+    private fun drawBody(canvas: Canvas, sprites: Sprites?, shot: Shot3D?, b: Body, flying: Boolean) {
         val large = sprites?.large?.get(b.pose)
-        val bmp = large ?: sprites?.small?.let { it[b.pose] ?: it[Pose.IDLE] } ?: return
+        val bmp = shot?.bitmap ?: large ?: sprites?.small?.let { it[b.pose] ?: it[Pose.IDLE] } ?: return
         canvas.save()
         canvas.translate(b.x, b.y)
         canvas.rotate(b.rotation)
-        canvas.scale(b.sx, b.sy)
+        canvas.scale(if (shot != null && shot.live) abs(b.sx) else b.sx, b.sy)
         val half = petSize / 2f
         bmpPaint.alpha = 255
-        if (large != null) Sprites.place(Look.box(b.hero, b.pose), sprites!!.largeSide, petSize, spriteRect)
+        if (shot != null) spriteRect.set(shot.l * petSize, shot.t * petSize, shot.r * petSize, shot.b * petSize)
+        else if (large != null) Sprites.place(Look.box(b.hero, b.pose), sprites!!.largeSide, petSize, spriteRect)
         else spriteRect.set(-half, -half, half, half)
         canvas.drawBitmap(bmp, null, spriteRect, bmpPaint)
         val layers = effectLayers()
         if (!flying && b.pose != Pose.SLEEP && (layers[4] || layers[5] || partyHatToday)) {
-            // hats and headphones follow the head of this very drawing
-            val head = Look.head(b.hero, b.pose)
-            canvas.translate(head.x * petSize, head.y * petSize)
-            canvas.rotate(head.tilt)
+            // hats and headphones follow the head of this very picture
+            if (shot != null) {
+                canvas.translate(shot.headX * petSize, shot.headY * petSize)
+                canvas.rotate(shot.headTilt)
+                if (!shot.small) canvas.scale(Actor3D.HAT_REAL, Actor3D.HAT_REAL)
+            } else {
+                val head = Look.head(b.hero, b.pose)
+                canvas.translate(head.x * petSize, head.y * petSize)
+                canvas.rotate(head.tilt)
+            }
             if (layers[5]) { if (b.hero == Hero.KOVARU) drawHeadphones(canvas) else drawCatEars(canvas) }
             if (partyHatToday) drawPartyHat(canvas) else if (layers[4]) drawCrown(canvas)
         }
@@ -2444,6 +2491,7 @@ class PetController(val density: Float) {
         if (hypot(tx - mx, ty - my) > dp(3f)) moveToward(tx, ty, dt, walkSpeed() * 2.2f)
         val beat = 0.42f
         val t = concertTime / beat
+        danceBeat = t
         val ph = t - t.toInt()
         val step = t.toInt()
         bobY = -sin(ph * Math.PI.toFloat()) * petSize * 0.16f

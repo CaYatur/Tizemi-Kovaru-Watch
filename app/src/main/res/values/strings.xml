@@ -59,6 +59,11 @@
 
     <!-- Look -->
     <string name="section_pet">Look</string>
+    <string name="label_body">Drawing Style</string>
+    <string name="body_2d">2D drawing</string>
+    <string name="body_3d_mini">3D mini</string>
+    <string name="body_3d_model">3D model</string>
+    <string name="toast_3d_failed">3D could not start on this device, so the drawings are shown</string>
     <string name="label_outfit">Outfit</string>
     <string name="outfit_stage">Stage</string>
     <string name="outfit_midnight">Midnight</string>
