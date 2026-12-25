@@ -20,6 +20,7 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import android.widget.SeekBar
 import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
@@ -35,6 +36,7 @@ class MainActivity : Activity() {
         /** True while this screen is showing, so the overlay does not mistake it for the watch face. */
         @Volatile var inForeground = false
             private set
+        private const val SIZE_STEP = 5
     }
 
     private lateinit var prefs: SharedPreferences
@@ -129,6 +131,7 @@ class MainActivity : Activity() {
             {
                 prefs.edit().putString(Prefs.KEY_OUTFIT, it).apply()
                 refreshPortraits()
+                refreshSize()
                 refreshAccentRow?.invoke()
             },
             dotColor = { v -> Look.palette(Prefs.lead(prefs), v).accent }
@@ -144,22 +147,7 @@ class MainActivity : Activity() {
             )
         }
 
-        bindPicker(
-            R.id.rowSize, R.id.valueSize,
-            R.string.label_size_short,
-            listOf(Prefs.SIZE_SMALL, Prefs.SIZE_MEDIUM, Prefs.SIZE_LARGE, Prefs.SIZE_GIANT),
-            { Prefs.petSize(prefs) },
-            { prefs.edit().putString(Prefs.KEY_PET_SIZE, it).apply() }
-        ) { v ->
-            getString(
-                when (v) {
-                    Prefs.SIZE_SMALL -> R.string.size_small
-                    Prefs.SIZE_LARGE -> R.string.size_large
-                    Prefs.SIZE_GIANT -> R.string.size_giant
-                    else -> R.string.size_medium
-                }
-            )
-        }
+        bindSize()
 
         bindPicker(
             R.id.rowVisibility, R.id.valueVisibility,
@@ -662,7 +650,7 @@ class MainActivity : Activity() {
             if (Prefs.character(prefs) == id) return@setOnClickListener
             Prefs.chooseCharacter(prefs, id)
             // the other character brings other colours: rebuild the screen (the scroll position is kept)
-            if (Prefs.lead(prefs) != shownLead) recreate() else refreshCards()
+            if (Prefs.lead(prefs) != shownLead) recreate() else { refreshCards(); refreshSize() }
         }
         refreshCards()
         refreshPortraits()
@@ -686,6 +674,94 @@ class MainActivity : Activity() {
         show(R.id.imgKovaru, Hero.KOVARU)
         show(R.id.imgDuoTizemi, Hero.TIZEMI)
         show(R.id.imgDuoKovaru, Hero.KOVARU)
+    }
+
+    // ---------------------------------------------------------------- size
+
+    /** The current size as a percentage of the short side of the screen. */
+    private fun sizePercent(): Int {
+        val m = resources.displayMetrics
+        val w = m.widthPixels.toFloat(); val h = m.heightPixels.toFloat()
+        val short = minOf(w, h); val long = maxOf(w, h)
+        val px = PetSize.px(
+            Prefs.petSize(prefs), Prefs.petPercent(prefs), isPhoneDevice, resources.configuration.isScreenRound,
+            Prefs.duo(prefs), false, short, long, m.density
+        )
+        return PetSize.percent(px, short, long)
+    }
+
+    /** The named sizes are in a list; the slider and its buttons set anything in between and beyond. */
+    private fun bindSize() {
+        val row = findViewById<View>(R.id.rowSize)
+        val slider = findViewById<SeekBar>(R.id.sizeSlider)
+        val names = mapOf(
+            Prefs.SIZE_SMALL to R.string.size_small, Prefs.SIZE_MEDIUM to R.string.size_medium,
+            Prefs.SIZE_LARGE to R.string.size_large, Prefs.SIZE_GIANT to R.string.size_giant,
+            Prefs.SIZE_HUGE to R.string.size_huge
+        )
+        row.setOnClickListener {
+            val chosen = if (Prefs.petPercent(prefs) > 0) "" else Prefs.petSize(prefs) ?: if (isPhoneDevice) "" else Prefs.SIZE_MEDIUM
+            showPicker(getString(R.string.label_size_short), names.map { PickOption(it.key, getString(it.value)) }, chosen) { v ->
+                prefs.edit().putString(Prefs.KEY_PET_SIZE, v).putInt(Prefs.KEY_PET_PERCENT, 0).apply()
+                refreshSize()
+                pulse(findViewById(R.id.valueSize))
+            }
+        }
+        slider.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(bar: SeekBar, progress: Int, fromUser: Boolean) {
+                if (fromUser) setSizePercent(progress + PetSize.minPercent())
+            }
+            override fun onStartTrackingTouch(bar: SeekBar) {}
+            override fun onStopTrackingTouch(bar: SeekBar) {}
+        })
+        // a finger on the knob drags it; anywhere else the list may scroll and a watch may swipe back
+        slider.setOnTouchListener { v, e ->
+            if (e.actionMasked == android.view.MotionEvent.ACTION_DOWN) {
+                val knob = slider.thumb.bounds.exactCenterX() + slider.paddingLeft - slider.thumbOffset
+                if (kotlin.math.abs(e.x - knob) < dp(26f)) v.parent.requestDisallowInterceptTouchEvent(true)
+            }
+            false
+        }
+        findViewById<View>(R.id.sizeMinus).setOnClickListener { stepSize(-SIZE_STEP) }
+        findViewById<View>(R.id.sizePlus).setOnClickListener { stepSize(SIZE_STEP) }
+        findViewById<SizePreviewView>(R.id.sizePreview).setLineColor(themeColor(R.attr.heroLine))
+        refreshSize()
+    }
+
+    /** To the next multiple of [by], so the buttons land on round numbers. */
+    private fun stepSize(by: Int) {
+        val now = sizePercent()
+        val step = kotlin.math.abs(by)
+        setSizePercent(if (by > 0) Math.floorDiv(now, step) * step + step else -Math.floorDiv(-now, step) * step - step)
+    }
+
+    private fun setSizePercent(value: Int) {
+        val v = value.coerceIn(PetSize.minPercent(), PetSize.maxPercent(isPhoneDevice, Prefs.duo(prefs)))
+        prefs.edit().putInt(Prefs.KEY_PET_PERCENT, v).apply()
+        refreshSize()
+    }
+
+    private fun refreshSize() {
+        val percent = sizePercent()
+        val name = when (if (Prefs.petPercent(prefs) > 0) null else Prefs.petSize(prefs) ?: if (isPhoneDevice) null else Prefs.SIZE_MEDIUM) {
+            Prefs.SIZE_SMALL -> R.string.size_small
+            Prefs.SIZE_MEDIUM -> R.string.size_medium
+            Prefs.SIZE_LARGE -> R.string.size_large
+            Prefs.SIZE_GIANT -> R.string.size_giant
+            Prefs.SIZE_HUGE -> R.string.size_huge
+            else -> 0
+        }
+        val shown = getString(R.string.value_percent, percent)
+        val text = if (name == 0) shown else getString(name) + " · " + shown
+        findViewById<TextView>(R.id.valueSize).text = text
+        findViewById<View>(R.id.rowSize).contentDescription = getString(R.string.label_size_short) + ": " + text
+        findViewById<SeekBar>(R.id.sizeSlider).apply {
+            max = PetSize.maxPercent(isPhoneDevice, Prefs.duo(prefs)) - PetSize.minPercent()
+            progress = percent - PetSize.minPercent()
+        }
+        val lead = Prefs.lead(prefs)
+        findViewById<SizePreviewView>(R.id.sizePreview)
+            .show(if (Prefs.duo(prefs)) listOf(lead.other, lead) else listOf(lead), Prefs.outfit(prefs), percent / 100f)
     }
 
     private fun bindSwitch(id: Int, checked: Boolean, key: String) {

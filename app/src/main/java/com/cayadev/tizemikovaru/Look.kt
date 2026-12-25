@@ -27,6 +27,9 @@ class Palette(val accent: Int, val light: Int, val second: Int, val third: Int, 
 /** Where the top of the head is in a drawing: offset from the middle in sprite sizes, and its tilt in degrees. */
 class Head(val x: Float, val y: Float, val tilt: Float)
 
+/** Left, top, right and bottom of the figure in its square drawing, in sprite sizes from the middle. */
+class Box(val l: Float, val t: Float, val r: Float, val b: Float)
+
 object Look {
     const val STAGE = "sahne"
     const val MIDNIGHT = "gece"
@@ -109,4 +112,46 @@ object Look {
     )
 
     fun head(hero: Hero, pose: Pose): Head = heads.getValue(hero).getValue(pose)
+
+    /** The part of the square drawing that the figure really fills, over all outfits. */
+    private val boxes = mapOf(
+        Hero.TIZEMI to mapOf(
+            Pose.IDLE to Box(-0.203f, -0.453f, 0.219f, 0.477f),
+            Pose.WALK1 to Box(-0.201f, -0.430f, 0.193f, 0.487f),
+            Pose.WALK2 to Box(-0.188f, -0.435f, 0.250f, 0.487f),
+            Pose.WAVE to Box(-0.208f, -0.451f, 0.263f, 0.477f),
+            Pose.HAPPY to Box(-0.263f, -0.445f, 0.229f, 0.495f),
+            Pose.SIT to Box(-0.211f, -0.344f, 0.224f, 0.453f),
+            Pose.SLEEP to Box(-0.227f, -0.349f, 0.229f, 0.352f),
+            Pose.HELD to Box(-0.260f, -0.466f, 0.260f, 0.469f),
+            Pose.GRAB to Box(-0.159f, -0.430f, 0.323f, 0.484f),
+            Pose.PUSH to Box(-0.159f, -0.414f, 0.302f, 0.479f),
+            Pose.POKE to Box(-0.214f, -0.451f, 0.201f, 0.477f),
+            Pose.BONK to Box(-0.305f, -0.461f, 0.237f, 0.479f),
+            Pose.FLUNG to Box(-0.362f, -0.367f, 0.362f, 0.370f),
+            Pose.BLINK to Box(-0.203f, -0.453f, 0.219f, 0.477f),
+            Pose.DANCE1 to Box(-0.198f, -0.438f, 0.229f, 0.487f),
+            Pose.DANCE2 to Box(-0.229f, -0.438f, 0.208f, 0.487f)
+        ),
+        Hero.KOVARU to mapOf(
+            Pose.IDLE to Box(-0.201f, -0.461f, 0.214f, 0.474f),
+            Pose.WALK1 to Box(-0.211f, -0.445f, 0.190f, 0.487f),
+            Pose.WALK2 to Box(-0.198f, -0.448f, 0.271f, 0.487f),
+            Pose.WAVE to Box(-0.206f, -0.461f, 0.307f, 0.474f),
+            Pose.HAPPY to Box(-0.302f, -0.445f, 0.271f, 0.495f),
+            Pose.SIT to Box(-0.224f, -0.393f, 0.227f, 0.453f),
+            Pose.SLEEP to Box(-0.221f, -0.365f, 0.224f, 0.365f),
+            Pose.HELD to Box(-0.305f, -0.474f, 0.305f, 0.477f),
+            Pose.GRAB to Box(-0.159f, -0.445f, 0.344f, 0.484f),
+            Pose.PUSH to Box(-0.154f, -0.432f, 0.328f, 0.482f),
+            Pose.POKE to Box(-0.206f, -0.456f, 0.190f, 0.474f),
+            Pose.BONK to Box(-0.286f, -0.438f, 0.258f, 0.474f),
+            Pose.FLUNG to Box(-0.346f, -0.370f, 0.346f, 0.372f),
+            Pose.BLINK to Box(-0.201f, -0.461f, 0.214f, 0.474f),
+            Pose.DANCE1 to Box(-0.182f, -0.448f, 0.271f, 0.492f),
+            Pose.DANCE2 to Box(-0.271f, -0.453f, 0.193f, 0.492f)
+        )
+    )
+
+    fun box(hero: Hero, pose: Pose): Box = boxes.getValue(hero).getValue(pose)
 }

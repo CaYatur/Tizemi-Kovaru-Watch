@@ -15,6 +15,7 @@ output-metadata.json
 # Signing / secrets
 *.jks
 *.keystore
+*.p12
 keystore.properties
 google-services.json
 

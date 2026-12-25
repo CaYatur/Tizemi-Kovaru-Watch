@@ -2,6 +2,7 @@ package com.cayadev.tizemikovaru
 
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.AccessibilityServiceInfo
+import android.app.ActivityManager
 import android.app.AlarmManager
 import android.app.Notification
 import android.content.BroadcastReceiver
@@ -11,8 +12,6 @@ import android.content.IntentFilter
 import android.content.res.Configuration
 import android.content.SharedPreferences
 import android.content.pm.PackageManager
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.graphics.PixelFormat
 import android.graphics.Point
 import android.hardware.display.DisplayManager
@@ -117,15 +116,13 @@ class PetAccessibilityService : AccessibilityService(), PetController.Host {
     private var petAdded = false
     private var windowsAddedMs = 0L
 
-    private var sprites: Map<Pose, Bitmap> = emptyMap()
-    private var loadedSprites = ""
+    private var sprites: Sprites? = null
 
     // duo mode: the second character has its own small window
     private var partnerView: PartnerOverlayView? = null
     private var partnerParams: WindowManager.LayoutParams? = null
     private var partnerAdded = false
-    private var partnerSprites: Map<Pose, Bitmap> = emptyMap()
-    private var loadedPartnerSprites = ""
+    private var partnerSprites: Sprites? = null
     private var lastPartnerLeft = Int.MIN_VALUE
     private var lastPartnerTop = Int.MIN_VALUE
 
@@ -239,8 +236,7 @@ class PetAccessibilityService : AccessibilityService(), PetController.Host {
         controller.setClockSize(Prefs.clockSize(prefs)) // before the position: the clamp depends on the size
         controller.restoreClock(prefs.getFloat(Prefs.KEY_CLOCK_X, -1f), prefs.getFloat(Prefs.KEY_CLOCK_Y, -1f))
         controller.clockEnabled = Prefs.showClock(prefs)
-        controller.sizePref = Prefs.petSize(prefs)
-        controller.setSize(Prefs.petSize(prefs))
+        controller.setSize(Prefs.petSize(prefs), Prefs.petPercent(prefs))
         controller.accelEnabled = Prefs.accelEnabled(prefs)
         controller.musicReactionEnabled = Prefs.musicReaction(prefs)
         controller.speechEnabled = Prefs.speechBubbles(prefs)
@@ -332,8 +328,9 @@ class PetAccessibilityService : AccessibilityService(), PetController.Host {
         if (::controller.isInitialized) controller.quiet()
         removeWindows()
         clockView = null; petView = null; toyView = null; bubbleView = null; effectsView = null; partnerView = null
-        sprites = emptyMap(); loadedSprites = ""
-        partnerSprites = emptyMap(); loadedPartnerSprites = ""
+        largeJob++
+        sprites = null
+        partnerSprites = null
         petCurrentlyVisible = false
         clockCurrentlyVisible = false
         pendingStepMilestone = -1
@@ -389,6 +386,7 @@ class PetAccessibilityService : AccessibilityService(), PetController.Host {
     private fun detectDevice() {
         isWatch = try { packageManager.hasSystemFeature(PackageManager.FEATURE_WATCH) } catch (_: Exception) { false }
         isRoundScreen = resources.configuration.isScreenRound
+        controller.phone = isPhone
         controller.setScreenShape(isRoundScreen)
     }
 
@@ -434,12 +432,7 @@ class PetAccessibilityService : AccessibilityService(), PetController.Host {
             isRoundScreen = newConfig.isScreenRound
             updateScreenSize()
             resolveHomePackage()
-            if (controller.petWin != oldMw) {
-                petParams?.let { mp ->
-                    mp.width = controller.petWin; mp.height = controller.petWin
-                    petView?.let { mv -> if (petAdded) try { wm.updateViewLayout(mv, mp) } catch (_: Exception) {} }
-                }
-            }
+            if (controller.petWin != oldMw) onSizeMayHaveChanged()
             effectsParams?.let { ep ->
                 ep.width = WindowManager.LayoutParams.MATCH_PARENT
                 ep.height = WindowManager.LayoutParams.MATCH_PARENT
@@ -471,38 +464,56 @@ class PetAccessibilityService : AccessibilityService(), PetController.Host {
     private fun loadSprites() {
         val outfit = Prefs.outfit(prefs)
         val lead = Prefs.lead(prefs)
-        val key = "${lead.id}/$outfit"
-        val partnerKey = if (Prefs.duo(prefs)) "${lead.other.id}/$outfit" else ""
         // when only the roles swap, keep what is in memory
-        val old = mapOf(loadedSprites to sprites, loadedPartnerSprites to partnerSprites)
-        if (key != loadedSprites || sprites.isEmpty()) {
-            sprites = old[key]?.takeIf { it.isNotEmpty() } ?: decodeSprites(lead, outfit)
-            loadedSprites = key
-        }
-        if (partnerKey != loadedPartnerSprites || partnerKey.isNotEmpty() && partnerSprites.isEmpty()) {
-            partnerSprites = when {
-                partnerKey.isEmpty() -> emptyMap()
-                else -> old[partnerKey]?.takeIf { it.isNotEmpty() } ?: decodeSprites(lead.other, outfit)
-            }
-            loadedPartnerSprites = partnerKey
-        }
+        val old = listOfNotNull(sprites, partnerSprites)
+        fun get(hero: Hero) = old.firstOrNull { it.hero == hero && it.outfit == outfit && it.small.isNotEmpty() }
+            // a watch rarely shows them larger than 256 px, and duo mode keeps two sets
+            ?: Sprites(hero, outfit).also { it.loadSmall(this, if (isWatch && controller.petSize <= 256f) 256 else Sprites.SMALL_SIDE) }
+        sprites = get(lead)
+        partnerSprites = if (Prefs.duo(prefs)) get(lead.other) else null
+        smallIsReduced = isWatch && controller.petSize <= 256f
         petView?.invalidate()
         partnerView?.invalidate()
+        updateLargeSprites()
     }
 
-    private fun decodeSprites(hero: Hero, outfit: String): Map<Pose, Bitmap> {
-        // the drawings are 384 px; a watch never shows them larger than about 256 px, and duo mode keeps two sets
-        val side = controller.petSize.roundToInt().coerceIn(1, 384)
-        val map = HashMap<Pose, Bitmap>()
-        for (pose in Look.POSES.keys) {
-            val id = resources.getIdentifier(Look.drawableName(hero, outfit, pose), "drawable", packageName)
-            if (id == 0) { Log.w(TAG, "drawing missing: $hero $outfit $pose"); continue }
-            val opts = BitmapFactory.Options().apply { inScaled = false }
-            val full = BitmapFactory.decodeResource(resources, id, opts) ?: continue
-            map[pose] = if (!isWatch || side > 256) full
-            else Bitmap.createScaledBitmap(full, 256, 256, true).also { if (it !== full) full.recycle() }
+    private var smallIsReduced = false
+    @Volatile private var largeJob = 0
+    private val largeRunnable = Runnable { loadLargeSprites() }
+
+    /** The size, the outfit or the characters changed: get sharp drawings once the slider rests. */
+    private fun updateLargeSprites() {
+        handler.removeCallbacks(largeRunnable)
+        handler.postDelayed(largeRunnable, 220L)
+    }
+
+    private fun loadLargeSprites() {
+        if (!active) return
+        if (smallIsReduced && controller.petSize > 256f) {
+            // the watch needs its full-size drawings now
+            sprites = null; partnerSprites = null
+            loadSprites()
+            return
         }
-        return map
+        val sets = listOfNotNull(sprites, partnerSprites)
+        val littleMemory = (getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager)?.isLowRamDevice ?: false
+        // a game makes them smaller for a minute; no need to load anything for that
+        val side = Sprites.largeSide(controller.chosenSize(), sets.size > 1, littleMemory)
+        val todo = sets.filter { it.largeSide != side }
+        val job = ++largeJob
+        if (side == 0) { todo.forEach { it.dropLarge() }; petView?.invalidate(); partnerView?.invalidate(); return }
+        if (todo.isEmpty()) return
+        Thread({
+            for (set in todo) {
+                val map = set.decodeLarge(this, side) { job != largeJob } ?: return@Thread
+                handler.post {
+                    if (job == largeJob && active) {
+                        set.useLarge(map, side)
+                        petView?.invalidate(); partnerView?.invalidate()
+                    }
+                }
+            }
+        }, "large-drawings").apply { priority = Thread.MIN_PRIORITY + 1 }.start()
     }
 
     // ---------------------------------------------------------------- windows
@@ -527,6 +538,8 @@ class PetAccessibilityService : AccessibilityService(), PetController.Host {
         clockView = ClockOverlayView(this, controller).also { it.reloadAppearance() }
         petView = PetOverlayView(this, controller) { sprites }
         partnerView = PartnerOverlayView(this, controller) { partnerSprites }.apply { visibility = View.GONE }
+        petTouch.view = TouchOverlayView(this, petView!!).apply { visibility = View.GONE }
+        partnerTouch.view = TouchOverlayView(this, partnerView!!).apply { visibility = View.GONE }
         toyView = ToyOverlayView(this, controller).apply { visibility = View.GONE }
         bubbleView = BubbleOverlayView(this).apply { visibility = View.GONE }
         effectsView = EffectsOverlayView(this, controller).apply { visibility = View.GONE }
@@ -534,20 +547,8 @@ class PetAccessibilityService : AccessibilityService(), PetController.Host {
     }
 
     private fun addWindowsPreferAccessibility() {
-        val cv = clockView ?: return
-        val mv = petView ?: return
         try {
-            addEffectsWindow(WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY)
-            clockParams = makeParams("clock", controller.clockW.roundToInt(), controller.clockH.roundToInt(),
-                WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY)
-            petParams = makeParams("pet", controller.petWin, controller.petWin,
-                WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY).apply { alpha = Prefs.opacityAlpha(prefs) }
-            wm.addView(cv, clockParams); clockAdded = true
-            addPartnerWindow(WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY)
-            wm.addView(mv, petParams); petAdded = true
-            overlayType = WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY
-            windowsAddedMs = SystemClock.uptimeMillis()
-            addFunWindows()
+            addAllWindows(WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY)
         } catch (e: Exception) {
             Log.w(TAG, "TYPE_ACCESSIBILITY_OVERLAY failed, trying TYPE_APPLICATION_OVERLAY", e)
             removeWindows()
@@ -556,23 +557,105 @@ class PetAccessibilityService : AccessibilityService(), PetController.Host {
                 return
             }
             try {
-                addEffectsWindow(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY)
-                clockParams = makeParams("clock", controller.clockW.roundToInt(), controller.clockH.roundToInt(),
-                    WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY)
-                petParams = makeParams("pet", controller.petWin, controller.petWin,
-                    WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY).apply { alpha = Prefs.opacityAlpha(prefs) }
-                wm.addView(cv, clockParams); clockAdded = true
-                addPartnerWindow(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY)
-            wm.addView(mv, petParams); petAdded = true
-                overlayType = WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
-                windowsAddedMs = SystemClock.uptimeMillis()
-                addFunWindows()
+                addAllWindows(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY)
             } catch (e2: Exception) {
                 Log.e(TAG, "Fallback overlay failed", e2)
                 removeWindows()
             }
         }
         syncWindowPositions(true)
+    }
+
+    /** Later windows are in front: effects, clock, characters, their touch areas, toy, bubble. */
+    private fun addAllWindows(type: Int) {
+        val cv = clockView ?: return
+        val mv = petView ?: return
+        overlayType = type
+        addEffectsWindow(type)
+        clockInFront = controller.clockInFront
+        clockParams = makeParams("clock", controller.clockW.roundToInt(), controller.clockH.roundToInt(), type)
+        if (!clockInFront) { wm.addView(cv, clockParams); clockAdded = true }
+        addPartnerWindow(type)
+        petParams = makeParams("pet", controller.petWin, controller.petWin, type).apply {
+            alpha = Prefs.opacityAlpha(prefs)
+            flags = flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+        }
+        wm.addView(mv, petParams); petAdded = true
+        addTouchWindow(partnerTouch, "partner touch", type)
+        addTouchWindow(petTouch, "pet touch", type)
+        // a character that is much bigger than the clock would hide it
+        if (clockInFront) { wm.addView(cv, clockParams); clockAdded = true }
+        windowsAddedMs = SystemClock.uptimeMillis()
+        addFunWindows()
+    }
+
+    private var clockInFront = false
+
+    /** The size crossed the point where the clock has to change sides: put the windows in the new order. */
+    private fun reorderWindowsIfNeeded() {
+        if (!petAdded || controller.clockInFront == clockInFront || isUserInteracting()) return
+        removeWindows()
+        createWindows()
+        applyVisibility(forceRestore = true)
+    }
+
+    // ---- touch areas of the characters
+
+    /** Transparent window that covers just the figure of one character, see [TouchOverlayView]. */
+    private class TouchArea {
+        var view: TouchOverlayView? = null
+        var params: WindowManager.LayoutParams? = null
+        var added = false
+        val box = FloatArray(4)
+    }
+    private val petTouch = TouchArea()
+    private val partnerTouch = TouchArea()
+
+    private fun addTouchWindow(a: TouchArea, name: String, type: Int) {
+        val v = a.view ?: return
+        val p = makeParams(name, 1, 1, type).apply { flags = flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE }
+        a.params = p
+        wm.addView(v, p)
+        a.added = true
+    }
+
+    /** Our own settings are open under a character that fills much of the screen: let every touch through. */
+    private fun coversSettings() =
+        MainActivity.inForeground && controller.petSize > minOf(controller.screenW, controller.screenH) * 0.45f
+
+    private fun syncTouchArea(a: TouchArea, show: Boolean, touching: Boolean) {
+        val v = a.view ?: return
+        val p = a.params ?: return
+        if (!a.added) return
+        if (show && !touching) { // while a finger is down the window stays: the gesture is followed in screen coordinates
+            val b = a.box
+            if (a === petTouch) controller.petTouch(b) else controller.partnerTouch(b)
+            // a walk cycle changes the outline a little on every step: move in steps of a few px
+            val q = 8
+            val l = Math.floorDiv(b[0].roundToInt(), q) * q; val t = Math.floorDiv(b[1].roundToInt(), q) * q
+            val w = (Math.floorDiv(b[2].roundToInt(), q) + 1) * q - l; val h = (Math.floorDiv(b[3].roundToInt(), q) + 1) * q - t
+            if (l != p.x || t != p.y || w != p.width || h != p.height) {
+                p.x = l; p.y = t; p.width = w; p.height = h
+                try { wm.updateViewLayout(v, p) } catch (_: Exception) {}
+            }
+        }
+        setShown(v, show)
+        setTouchable(p, v, show)
+    }
+
+    private fun syncTouchAreas(petVisible: Boolean) {
+        val through = coversSettings()
+        syncTouchArea(petTouch, petVisible && !through, petView?.isTouching == true)
+        syncTouchArea(partnerTouch, petVisible && !through && controller.partner.shown, partnerView?.isTouching == true)
+        val alpha = Prefs.opacityAlpha(prefs) * (if (through) 0.45f else 1f)
+        setAlpha(petParams, petView, petAdded, alpha)
+        setAlpha(partnerParams, partnerView, partnerAdded, alpha)
+    }
+
+    private fun setAlpha(p: WindowManager.LayoutParams?, v: View?, added: Boolean, alpha: Float) {
+        if (p == null || v == null || !added || p.alpha == alpha) return
+        p.alpha = alpha
+        try { wm.updateViewLayout(v, p) } catch (_: Exception) {}
     }
 
     /**
@@ -588,7 +671,7 @@ class PetAccessibilityService : AccessibilityService(), PetController.Host {
         val v = partnerView ?: return
         partnerParams = makeParams("partner", controller.petWin, controller.petWin, type).apply {
             alpha = Prefs.opacityAlpha(prefs)
-            flags = flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE // until it is shown
+            flags = flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
         }
         try {
             wm.addView(v, partnerParams)
@@ -620,7 +703,6 @@ class PetAccessibilityService : AccessibilityService(), PetController.Host {
             v.invalidate()
         } else if (v.isTouching) v.cancelTouch()
         setShown(v, show)
-        setTouchable(p, v, show)
     }
 
     /** Adds the full-screen effects layer first so it stays behind every other overlay window. */
@@ -652,8 +734,8 @@ class PetAccessibilityService : AccessibilityService(), PetController.Host {
         if (show) ev.invalidate()
     }
 
-    /** Side of the toy touch window (56dp), comfortably grabbable by a finger. */
-    private fun toyWindowSide() = (56f * resources.displayMetrics.density).roundToInt()
+    /** Side of the toy touch window (56dp or more), comfortably grabbable by a finger. */
+    private fun toyWindowSide() = (56f * controller.scale * resources.displayMetrics.density).roundToInt()
 
     private fun addFunWindows() {
         val d = resources.displayMetrics.density
@@ -686,11 +768,12 @@ class PetAccessibilityService : AccessibilityService(), PetController.Host {
         if (toyAdded && lv != null && lp != null) {
             val show = petVisible && controller.toyActive
             if (show) {
-                val side = lp.width
+                val side = toyWindowSide()
                 val l = (controller.toyX - side / 2f).roundToInt()
                 val t = (controller.toyY - side / 2f).roundToInt()
                 lv.angle = controller.toyAngle
-                if (!toyShown || l != lastToyLeft || t != lastToyTop) {
+                if (!toyShown || l != lastToyLeft || t != lastToyTop || side != lp.width) {
+                    lp.width = side; lp.height = side
                     lp.x = l; lp.y = t
                     lastToyLeft = l; lastToyTop = t
                     try { wm.updateViewLayout(lv, lp) } catch (_: Exception) {}
@@ -715,6 +798,8 @@ class PetAccessibilityService : AccessibilityService(), PetController.Host {
                     textChanged = true
                 }
                 bv.look = controller.speakerLook
+                val wanted = if (controller.roundScreen) 1f else controller.scale.coerceAtMost(1.6f)
+                if (bv.scale != wanted) { bv.scale = wanted; textChanged = true }
                 if (textChanged || bv.measuredWidth <= 0) {
                     bv.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED)
                 }
@@ -787,6 +872,7 @@ class PetAccessibilityService : AccessibilityService(), PetController.Host {
         if (bubbleAdded) { try { wm.removeViewImmediate(bubbleView) } catch (_: Exception) {}; bubbleAdded = false }
         if (clockAdded) { try { wm.removeViewImmediate(clockView) } catch (_: Exception) {}; clockAdded = false }
         if (petAdded) { try { wm.removeViewImmediate(petView) } catch (_: Exception) {}; petAdded = false }
+        for (a in listOf(petTouch, partnerTouch)) if (a.added) { try { wm.removeViewImmediate(a.view) } catch (_: Exception) {}; a.added = false }
         if (partnerAdded) { try { wm.removeViewImmediate(partnerView) } catch (_: Exception) {}; partnerAdded = false }
     }
 
@@ -817,29 +903,29 @@ class PetAccessibilityService : AccessibilityService(), PetController.Host {
             val l = (if (rawL.isFinite()) rawL.roundToInt() else (sw - mw) / 2).coerceIn(keep - mw, sw - keep)
             val t = (if (rawT.isFinite()) rawT.roundToInt() else (sh - mw) / 2).coerceIn(keep - mw, sh - keep)
             mv.windowLeft = l.toFloat(); mv.windowTop = t.toFloat()
-            if (force || l != lastPetLeft || t != lastPetTop) {
-                mp.x = l; mp.y = t
+            if (force || l != lastPetLeft || t != lastPetTop || mp.width != mw) {
+                mp.x = l; mp.y = t; mp.width = mw; mp.height = mw
                 lastPetLeft = l; lastPetTop = t
                 try { wm.updateViewLayout(mv, mp) } catch (_: Exception) {}
             }
         }
         syncPartnerWindow(petCurrentlyVisible, force)
+        syncTouchAreas(petCurrentlyVisible)
         syncFunWindows(petCurrentlyVisible)
         syncEffectsWindow(petCurrentlyVisible)
     }
 
     private fun applyPetSize() {
-        controller.setSize(Prefs.petSize(prefs))
-        val mp = petParams
-        val mv = petView
-        if (mp != null && mv != null && petAdded) {
-            mp.width = controller.petWin
-            mp.height = controller.petWin
-            try { wm.updateViewLayout(mv, mp) } catch (_: Exception) {}
-        }
+        controller.setSize(Prefs.petSize(prefs), Prefs.petPercent(prefs))
+        onSizeMayHaveChanged()
+    }
+
+    private fun onSizeMayHaveChanged() {
+        reorderWindowsIfNeeded()
         syncWindowPositions(true)
-        mv?.invalidate()
+        petView?.invalidate()
         partnerView?.invalidate()
+        updateLargeSprites()
     }
 
     private fun saveClockPosition() {
@@ -925,7 +1011,6 @@ class PetAccessibilityService : AccessibilityService(), PetController.Host {
         petView?.visibility = if (petVisible) View.VISIBLE else View.GONE
         // Make hidden windows untouchable as well
         setTouchable(clockParams, clockView, clockAdded && clockVisible)
-        setTouchable(petParams, petView, petAdded && petVisible)
 
         petCurrentlyVisible = petVisible
         if (clockVisible && !clockCurrentlyVisible) { lastClockKey = ""; lastClockSecond = 0L }
@@ -956,6 +1041,7 @@ class PetAccessibilityService : AccessibilityService(), PetController.Host {
             setTouchable(toyParams, toyView, false)
             setShown(bubbleView, false); bubbleShown = false
             syncPartnerWindow(petVisible = false, force = false)
+            syncTouchAreas(petVisible = false)
         }
         syncEffectsWindow(petVisible)
         updateAccelRegistration()
@@ -1421,7 +1507,7 @@ class PetAccessibilityService : AccessibilityService(), PetController.Host {
         setShown(bubbleView, false); bubbleShown = false
         setShown(effectsView, false); effectsShown = false
         setTouchable(clockParams, clockView, false)
-        setTouchable(petParams, petView, false)
+        syncTouchAreas(petVisible = false)
         saveClockPosition()
     }
 
@@ -1585,14 +1671,14 @@ class PetAccessibilityService : AccessibilityService(), PetController.Host {
                 loadSprites()
                 clockView?.reloadAppearance()
                 PetSwitch.refreshSurfaces(this)
-                syncWindowPositions(true)
+                onSizeMayHaveChanged() // two of them can be a little smaller than one
                 requestFrame()
             }
             Prefs.KEY_CLOCK_DESIGN, Prefs.KEY_CLOCK_FONT, Prefs.KEY_CLOCK_ACCENT -> {
                 clockView?.reloadAppearance()
                 clockView?.invalidate()
             }
-            Prefs.KEY_PET_SIZE -> applyPetSize()
+            Prefs.KEY_PET_SIZE, Prefs.KEY_PET_PERCENT -> applyPetSize()
             Prefs.KEY_ACCEL -> {
                 controller.accelEnabled = Prefs.accelEnabled(p)
                 updateAccelRegistration()
@@ -1670,15 +1756,7 @@ class PetAccessibilityService : AccessibilityService(), PetController.Host {
         }
     }
 
-    private fun applyOpacity() {
-        val mp = petParams ?: return
-        val mv = petView ?: return
-        mp.alpha = Prefs.opacityAlpha(prefs)
-        if (petAdded) try { wm.updateViewLayout(mv, mp) } catch (_: Exception) {}
-        val pp = partnerParams ?: return
-        pp.alpha = mp.alpha
-        if (partnerAdded) try { wm.updateViewLayout(partnerView, pp) } catch (_: Exception) {}
-    }
+    private fun applyOpacity() = syncTouchAreas(petCurrentlyVisible)
 
     // ---------------------------------------------------------------- focus timer alarm
 

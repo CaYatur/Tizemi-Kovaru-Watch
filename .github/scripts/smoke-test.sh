@@ -77,6 +77,25 @@ find_tap() {
   done
   fail "no element called $1 after scrolling"
 }
+# taps the element with this description (buttons without words)
+tap_desc() {
+  local i b name=$1
+  for i in 1 2 3 4 5 6 7 8; do
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    b=$(adb shell cat /sdcard/ui.xml | tr '>' '\n' | grep -m1 "content-desc=\"$name\"" | grep -o 'bounds="[^"]*"' | grep -o '[0-9]\+' | tr '\n' ' ')
+    if [ -n "$b" ]; then
+      set -- $b
+      # on a round screen keep away from the edge first
+      if [ $((($2 + $4) / 2)) -lt $((H * 80 / 100)) ]; then adb shell input tap $((($1 + $3) / 2)) $((($2 + $4) / 2)); sleep 1; return; fi
+      adb shell input swipe $((W / 2)) $((H * 6 / 10)) $((W / 2)) $((H * 4 / 10)) 500; sleep 2; continue
+    fi
+    adb shell input swipe $((W / 2)) $((H * 7 / 10)) $((W / 2)) $((H * 45 / 100)) 500; sleep 2
+  done
+  fail "no button called $name"
+}
+# left, top, right and bottom of one of our windows
+frame() { adb shell dumpsys window windows | awk -v n="TizemiKovaru overlay $1}" '/Window #/{m=index($0,n)>0} m' | grep -oE "[^a-z]frame=\[-?[0-9]+,-?[0-9]+\]\[-?[0-9]+,-?[0-9]+\]" | head -1 | grep -oE -- "-?[0-9]+" | tr '\n' ' '; }
+pref() { adb shell run-as $PKG cat shared_prefs/stage_prefs.xml | grep -o "name=\"$1\" value=\"[^\"]*\"" | sed -E 's/.*value="([^"]*)"/\1/'; }
 # the emulators are slow: gives a window up to 20 s to appear
 wait_visible() { local i; for i in 1 2 3 4 5 6 7 8 9 10; do [ "$(visible "$1")" = yes ] && break; sleep 2; done; sleep 1; }
 alive() { adb shell pidof $PKG >/dev/null && echo yes || echo no; }
@@ -192,7 +211,7 @@ done
 scene() {
   local name=$1; shift
   { echo "<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map>"
-    for kv in "$@"; do echo "<string name=\"${kv%%=*}\">${kv#*=}</string>"; done
+    for kv in "$@"; do case "$kv" in int:*) kv=${kv#int:}; echo "<int name=\"${kv%%=*}\" value=\"${kv#*=}\" />"; continue;; esac; echo "<string name=\"${kv%%=*}\">${kv#*=}</string>"; done
     echo '<boolean name="speech_bubbles_enabled" value="true" /></map>'; } > scene.xml
   adb shell am force-stop $PKG
   adb push scene.xml /data/local/tmp/scene.xml >/dev/null
@@ -214,6 +233,51 @@ for i in 1 2 3 4 5 6; do
   adb shell input swipe $((W / 2)) $((H * 75 / 100)) $((W / 2)) $((H * 25 / 100)) 700; sleep 2
 done
 adb shell input keyevent KEYCODE_BACK; sleep 2
+
+# ---- as big as possible
+if [ "$KIND" = phone ]; then SOLO=150; DUO=100; else SOLO=75; DUO=55; fi
+short=$((W < H ? W : H))
+wide() { set -- $(frame "$1"); echo $(( ${3:-0} - ${1:-0} )); }
+scene big-solo character=kovaru int:pet_percent=$SOLO effect_mode=accessory
+size=$(wide pet); echo "pet window $size of $short, touch window $(frame 'pet touch')"
+check "one character at $SOLO%" yes "$(bool $((size > short * SOLO * 115 / 10000 ? 1 : 0)))"
+check "touches are blocked only over the figure" yes "$(bool $(( $(wide 'pet touch') > 0 && $(wide 'pet touch') < size * 3 / 4 ? 1 : 0)))"
+check "the clock is on screen in front" yes "$(visible clock)"
+set -- $(frame 'pet touch'); x=$((($1 + $3) / 2)); y=$(($2 + ($4 - $2) / 4))
+before=$(frame pet)
+adb shell input tap $x $y; sleep 1; shot big-tapped; sleep 2
+adb shell input swipe $x $y $((W * 3 / 10)) $((H * 35 / 100)) 900; sleep 1; shot big-dragged
+echo "dragged from $before to $(frame pet)"
+adb shell input swipe $((W / 2)) $((H / 2)) $((W / 10)) $((H / 5)) 120; sleep 1; shot big-thrown; sleep 3
+settings; shot big-settings
+find_tap "Size"; sleep 2; shot size-names; texts size-names
+find_tap "Huge"; sleep 2; shot size-huge
+check "a named size replaces the slider" 0 "$(pref pet_percent)"
+tap_desc Bigger; bigger=$(pref pet_percent)
+tap_desc Smaller; tap_desc Smaller; smaller=$(pref pet_percent)
+shot size-slider
+check "the buttons change the size ($bigger, $smaller)" yes "$(bool $((bigger > smaller && smaller > 20 ? 1 : 0)))"
+home
+scene big-duo character=duo lead_character=tizemi int:pet_percent=$DUO clock_design=neon_glow
+check "both at $DUO%" "yes yes" "$(visible pet) $(visible partner)"
+echo "pet $(frame pet) partner $(frame partner)"
+adb shell dumpsys gfxinfo $PKG reset >/dev/null; sleep 10
+adb shell dumpsys gfxinfo $PKG | grep -E "Total frames|Janky frames:|percentile" | head -6 | tee "$OUT/frames.txt"
+adb shell dumpsys meminfo $PKG | grep -E "TOTAL PSS|Graphics:|Native Heap:|Java Heap:" | tee "$OUT/memory.txt"
+adb shell top -b -n 1 -d 5 | grep "$PKG" | head -2
+settings; find_tap "Games"; sleep 2; find_tap "Toy Rain"; wait_visible effects; sleep 3; shot big-game
+check "a game makes them smaller" yes "$(bool $(( $(wide pet) < short * 65 / 100 ? 1 : 0)))"
+adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 3
+adb shell input keyevent KEYCODE_BACK; sleep 2
+if [ "$KIND" = phone ]; then
+  scene big-turned character=duo int:pet_percent=$DUO
+  adb shell settings put system accelerometer_rotation 0
+  adb shell settings put system user_rotation 1; sleep 6; shot big-landscape
+  adb shell am start -a android.settings.SETTINGS >/dev/null; sleep 5; shot big-landscape-app
+  echo "landscape pet $(frame pet) partner $(frame partner)"
+  adb shell settings put system user_rotation 0; sleep 6; home; shot big-upright-again
+  check "still there after turning the phone" "yes yes" "$(visible pet) $(visible partner)"
+fi
 scene duo-default character=duo
 
 toggle HIDE

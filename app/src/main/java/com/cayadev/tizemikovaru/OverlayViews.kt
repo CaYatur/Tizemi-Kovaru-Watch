@@ -2,7 +2,6 @@ package com.cayadev.tizemikovaru
 
 import android.annotation.SuppressLint
 import android.content.Context
-import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
@@ -137,12 +136,29 @@ class ClockOverlayView(
     }
 }
 
-/** Small floating square window that draws the character and handles tap / double-tap / drag / fling. */
+/**
+ * Transparent window over the figure of a character that hands every touch to the view that draws it. The drawing
+ * window is a large square and never touchable itself; this one covers just the body, so a big character does
+ * not block the rest of the screen.
+ */
+@SuppressLint("ViewConstructor")
+class TouchOverlayView(context: Context, private val target: View) : View(context) {
+    init {
+        setBackgroundColor(0)
+        isClickable = true
+        importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
+    }
+
+    @SuppressLint("ClickableViewAccessibility")
+    override fun onTouchEvent(event: MotionEvent): Boolean = target.onTouchEvent(event)
+}
+
+/** Floating square window that draws the character and handles tap / double-tap / drag / fling. */
 @SuppressLint("ViewConstructor")
 class PetOverlayView(
     context: Context,
     private val controller: PetController,
-    private val spriteProvider: () -> Map<Pose, Bitmap>
+    private val spriteProvider: () -> Sprites?
 ) : View(context) {
 
     var windowLeft = 0f
@@ -246,13 +262,13 @@ class PetOverlayView(
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 // hide and seek / tap to beat react at once instead of waiting for a tap
-                if (controller.petHit(event.x, event.y, windowLeft, windowTop) && controller.onGameTouch(event.rawX, event.rawY)) {
+                if (controller.petHit(event.rawX, event.rawY) && controller.onGameTouch(event.rawX, event.rawY)) {
                     tracking = false
                     draggingClock = false
                     return true
                 }
                 val grabClock = controller.prefersClockAt(event.rawX, event.rawY)
-                if (!grabClock && !controller.petHit(event.x, event.y, windowLeft, windowTop)) {
+                if (!grabClock && !controller.petHit(event.rawX, event.rawY)) {
                     tracking = false
                     draggingClock = false
                     return false
@@ -467,7 +483,7 @@ class PetOverlayView(
 class PartnerOverlayView(
     context: Context,
     private val controller: PetController,
-    private val spriteProvider: () -> Map<Pose, Bitmap>
+    private val spriteProvider: () -> Sprites?
 ) : View(context) {
 
     var windowLeft = 0f
@@ -583,7 +599,7 @@ class PartnerOverlayView(
 }
 
 /**
- * 56dp x 56dp touch window that draws the favourite toy of whoever threw it (see [ToyArt]).
+ * Touch window (56dp, larger next to a big character) that draws the favourite toy of whoever threw it (see [ToyArt]).
  * It spins while flying and grows a little (~1.18x) while the finger holds it.
  * While the toy is active the window is touchable: grab, drag, tease the character, fling.
  * The service keeps it GONE and FLAG_NOT_TOUCHABLE while no toy is active.
@@ -626,7 +642,7 @@ class ToyOverlayView(context: Context, private val controller: PetController) : 
         canvas.translate(cx, cy)
         canvas.rotate(angle)
         // the art is about 36 units tall; draw it ~38dp inside the 56dp touch window
-        art.draw(canvas, controller.toyHero, controller.lookOf(controller.toyHero), 38f * density / 36f * heldScale)
+        art.draw(canvas, controller.toyHero, controller.lookOf(controller.toyHero), 38f * density * controller.scale / 36f * heldScale)
         canvas.restore()
     }
 
@@ -709,9 +725,13 @@ class BubbleOverlayView(context: Context) : View(context) {
         tp.textSize = dp(11f)
     }
 
-    fun padH() = dp(9f)
-    fun padV() = dp(4.5f)
-    fun tailH() = dp(5f)
+    /** 1 = 11sp text; a big character speaks in a bigger bubble. */
+    var scale = 1f
+        set(value) { if (field != value) { field = value; tp.textSize = dp(11f) * value; requestLayout() } }
+
+    fun padH() = dp(9f) * scale
+    fun padV() = dp(4.5f) * scale
+    fun tailH() = dp(5f) * scale
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val tw = tp.measureText(text)

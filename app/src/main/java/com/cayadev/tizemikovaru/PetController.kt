@@ -193,12 +193,12 @@ class PetController(val density: Float) {
         outfit = Look.outfitOrDefault(newOutfit)
         look = Look.palette(hero, outfit)
         partnerLook = Look.palette(hero.other, outfit)
-        applySizeInternal()
         if (partner.enabled != duo) {
             clearSpeech()
             if (state == PetState.MEET) enter(PetState.IDLE)
             partner.enable(duo)
         }
+        applySizeInternal()
         if (initialized) { clampPet(); partner.keepInside() }
         host?.requestFrame()
     }
@@ -207,7 +207,14 @@ class PetController(val density: Float) {
     internal var wallClock: () -> Calendar = { Calendar.getInstance() }
 
     // ---- settings / environment
-    var sizePref = Prefs.SIZE_MEDIUM
+    /** Named size (null = never chosen) and the percentage of the slider (0 = not used), see [PetSize]. */
+    private var sizePref: String? = null
+    private var sizePercent = 0
+    /** A phone or tablet, not a watch. */
+    var phone = false
+    private var inGame = false
+    /** 1 for the usual sizes; grows with the character so toys, hearts and steps fit a big one. */
+    val scale: Float get() = (petSize / dp(140f)).coerceIn(1f, 2.4f)
     /** Accelerometer tilt mapped to screen coordinates, m/s^2 (points downhill). */
     var tiltX = 0f
     var tiltY = 0f
@@ -248,7 +255,7 @@ class PetController(val density: Float) {
     private var toyBounceCooldown = 0f
     private var chaseTimer = 0f
     private var chaseStuck = 0f
-    val toyRadius: Float get() = dp(17f)
+    val toyRadius: Float get() = dp(17f) * scale
 
     // speech bubble
     var speechText: String? = null; private set
@@ -294,6 +301,7 @@ class PetController(val density: Float) {
         val nb = if (roundScreen) 0f else b.coerceAtLeast(0).toFloat()
         if (nl == insetLeft && nt == insetTop && nr == insetRight && nb == insetBottom) return
         insetLeft = nl; insetTop = nt; insetRight = nr; insetBottom = nb
+        applySizeInternal()
         if (initialized) { clampPet(); clampClock(); if (toyActive) clampToy() }
     }
 
@@ -312,36 +320,38 @@ class PetController(val density: Float) {
     }
 
     private fun applySizeInternal() {
-        val frac = when (sizePref) {
-            Prefs.SIZE_SMALL -> 0.255f
-            Prefs.SIZE_LARGE -> 0.40f
-            Prefs.SIZE_GIANT -> 0.50f
-            else -> 0.33f
-        } * (if (partner.enabled && roundScreen) 0.88f else 1f) // two of them need a little more room on a watch
-        petSize = min(screenW, screenH) * frac
-        if (!roundScreen) {
-            // on phones keep the character well proportioned in dp (not tiny on small / low-density
-            // screens, not gigantic on tablets or unfolded foldables).
-            val lo: Float; val hi: Float
-            when (sizePref) {
-                Prefs.SIZE_SMALL -> { lo = 69f; hi = 120f }
-                Prefs.SIZE_LARGE -> { lo = 106f; hi = 184f }
-                Prefs.SIZE_GIANT -> { lo = 132f; hi = 236f }
-                else -> { lo = 88f; hi = 152f }
-            }
-            petSize = petSize.coerceIn(dp(lo), dp(hi))
-        }
+        val usableH = if (roundScreen) screenH else screenH - insetTop - insetBottom - dp(6f)
+        petSize = PetSize.px(sizePref, sizePercent, phone, roundScreen, partner.enabled, inGame, screenW, usableH, density)
         petWin = (petSize * 1.22f).toInt()
     }
 
+    /** The size the user chose, also while a game makes the characters smaller. */
+    fun chosenSize(): Float {
+        val usableH = if (roundScreen) screenH else screenH - insetTop - insetBottom - dp(6f)
+        return PetSize.px(sizePref, sizePercent, phone, roundScreen, partner.enabled, false, screenW, usableH, density)
+    }
+
     /** Live size change from settings. Returns true if the window size changed. */
-    fun setSize(pref: String): Boolean {
-        val old = petWin
+    fun setSize(pref: String?, percent: Int = 0): Boolean {
         sizePref = pref
+        sizePercent = percent
+        return resize()
+    }
+
+    private fun resize(): Boolean {
+        val old = petWin
         applySizeInternal()
         clampPet()
         partner.keepInside()
+        if (toyActive) clampToy()
         return old != petWin
+    }
+
+    /** During a game nobody is bigger than about half the screen; afterwards the chosen size comes back. */
+    private fun gameSize(on: Boolean) {
+        if (inGame == on) return
+        inGame = on
+        resize()
     }
 
     private fun applyClockSizeInternal() {
@@ -388,7 +398,12 @@ class PetController(val density: Float) {
 
     // ---------------------------------------------------------------- geometry helpers
 
-    private fun petHalfW() = petSize * 0.36f
+    /** Half the width that has to stay on screen. A big character may reach over the edge with its hands. */
+    private fun petHalfW(): Float {
+        if (roundScreen) return petSize * 0.36f
+        val big = ((petSize / min(screenW, screenH) - 0.55f) / 0.45f).coerceIn(0f, 1f)
+        return petSize * (0.36f - 0.12f * big)
+    }
     private fun petHalfH() = petSize * 0.47f
     private fun clockHalfW() = clockW * 0.46f
     private fun clockHalfH() = clockH * 0.40f
@@ -1326,7 +1341,7 @@ class PetController(val density: Float) {
 
     // ---------------------------------------------------------------- simulation
 
-    private fun walkSpeed() = dp(55f) * hero.pace * (if (lowBattery()) 0.7f else 1f)
+    private fun walkSpeed() = dp(55f) * scale * hero.pace * (if (lowBattery()) 0.7f else 1f)
 
     /** Moves the character toward (tx,ty) clamped inside the screen; returns true when arrived. */
     private fun moveToward(tx: Float, ty: Float, dt: Float, speed: Float = walkSpeed()): Boolean {
@@ -1639,6 +1654,18 @@ class PetController(val density: Float) {
     fun clockFree() = clockAvailable() && !clockUserDragging &&
         state != PetState.STEAL_CLOCK && state != PetState.PUSH_CLOCK && state != PetState.SIT_ON_CLOCK
 
+    /** How far apart two characters can stand side by side at most. */
+    fun sideRoom(): Float =
+        if (roundScreen) 2f * max(allowedRadius(petHalfW(), petHalfH()), dp(10f))
+        else rectBounds(petHalfW(), petHalfH()).let { it[2] - it[0] }
+
+    /** Two big characters share the screen: the first one steps aside too when the partner is at the edge. */
+    fun makeRoom(dx: Float) {
+        if (state != PetState.IDLE && state != PetState.WALK && state != PetState.MEET && state != PetState.DANCE && state != PetState.WAVE) return
+        mx += dx
+        clampPet()
+    }
+
     /** The partner may walk up and say hello. */
     fun readyToMeet() = !toyActive && !patting && !focusActive && !concertActive && extras.game == null &&
         (state == PetState.IDLE || state == PetState.WALK || state == PetState.MEET)
@@ -1824,7 +1851,7 @@ class PetController(val density: Float) {
                 x + (rnd.nextFloat() - 0.5f) * petSize * 0.5f,
                 y - petSize * 0.35f,
                 cos(ang) * sp, sin(ang) * sp,
-                0f, 1.3f + rnd.nextFloat() * 0.4f, dp(4f + rnd.nextFloat() * 3f), color, Particle.HEART
+                0f, 1.3f + rnd.nextFloat() * 0.4f, dp(4f + rnd.nextFloat() * 3f) * scale, color, Particle.HEART
             ).also { it.partners = partners }
         )
     }
@@ -1834,7 +1861,7 @@ class PetController(val density: Float) {
             Particle(
                 mx + petSize * 0.22f, my - petSize * 0.30f,
                 dp(8f), -dp(16f),
-                0f, 2.2f, dp(9f), look.light, Particle.ZZZ
+                0f, 2.2f, dp(9f) * scale, look.light, Particle.ZZZ
             )
         )
     }
@@ -1993,6 +2020,7 @@ class PetController(val density: Float) {
         musicActive = false
         mvx = 0f; mvy = 0f; cvx = 0f; cvy = 0f
         extras.clear()
+        gameSize(false)
         particles.clear()
         fx.clear()
         concertFx.clear()
@@ -2013,7 +2041,7 @@ class PetController(val density: Float) {
     private val spriteRect = RectF()
 
     /** Draws the first character into its window whose top-left on screen is (winLeft, winTop). */
-    fun drawPet(canvas: Canvas, sprites: Map<Pose, Bitmap>, winLeft: Float, winTop: Float) {
+    fun drawPet(canvas: Canvas, sprites: Sprites?, winLeft: Float, winTop: Float) {
         // during a calm-idle glance the character turns to look the other way
         val idleGlance = (pose == Pose.IDLE || pose == Pose.BLINK) && state == PetState.IDLE && glanceUntil >= 0f
         val right = if (idleGlance) glanceFacing else facingRight || !directional(pose)
@@ -2025,7 +2053,7 @@ class PetController(val density: Float) {
     }
 
     /** Duo mode: the partner in its own window. */
-    fun drawPartner(canvas: Canvas, sprites: Map<Pose, Bitmap>, winLeft: Float, winTop: Float) {
+    fun drawPartner(canvas: Canvas, sprites: Sprites?, winLeft: Float, winTop: Float) {
         val p = partner
         val flip = if (p.facingRight || !directional(p.pose)) 1f else -1f
         body.set(p.hero, p.pose, p.x - winLeft, p.y - winTop + p.bob, p.rotation, p.scaleX * flip, p.scaleY)
@@ -2047,15 +2075,17 @@ class PetController(val density: Float) {
     }
     private val body = Body()
 
-    private fun drawBody(canvas: Canvas, sprites: Map<Pose, Bitmap>, b: Body, flying: Boolean) {
-        val bmp = sprites[b.pose] ?: sprites[Pose.IDLE] ?: return
+    private fun drawBody(canvas: Canvas, sprites: Sprites?, b: Body, flying: Boolean) {
+        val large = sprites?.large?.get(b.pose)
+        val bmp = large ?: sprites?.small?.let { it[b.pose] ?: it[Pose.IDLE] } ?: return
         canvas.save()
         canvas.translate(b.x, b.y)
         canvas.rotate(b.rotation)
         canvas.scale(b.sx, b.sy)
         val half = petSize / 2f
         bmpPaint.alpha = 255
-        spriteRect.set(-half, -half, half, half)
+        if (large != null) Sprites.place(Look.box(b.hero, b.pose), sprites!!.largeSide, petSize, spriteRect)
+        else spriteRect.set(-half, -half, half, half)
         canvas.drawBitmap(bmp, null, spriteRect, bmpPaint)
         val layers = effectLayers()
         if (!flying && b.pose != Pose.SLEEP && (layers[4] || layers[5] || partyHatToday)) {
@@ -2161,11 +2191,44 @@ class PetController(val density: Float) {
         return String.format(java.util.Locale.US, "%02d:%02d", h, m)
     }
 
-    /** Hit test for touches inside the the character window (window-local coords). */
-    fun petHit(localX: Float, localY: Float, winLeft: Float, winTop: Float): Boolean {
-        val x = localX + winLeft; val y = localY + winTop
-        return abs(x - mx) <= petSize * 0.58f && abs(y - my) <= petSize * 0.60f
+    /**
+     * Where the first character can be touched, in screen px: [left, top, right, bottom]. Small characters
+     * have a generous area for a finger; around a big one only the figure itself, so the rest of the
+     * screen stays usable.
+     */
+    fun petTouch(out: FloatArray): FloatArray {
+        // hide and seek is played with taps next to the peeking head too
+        if (extras.game != null) return out.also { box(it, mx, my, petSize * 0.62f, petSize * 0.62f, petSize * 0.62f, petSize * 0.62f) }
+        return touchArea(out, hero, pose, mx, my, facingRight || !directional(pose))
     }
+
+    fun partnerTouch(out: FloatArray): FloatArray =
+        partner.let { touchArea(out, it.hero, it.pose, it.x, it.y, it.facingRight || !directional(it.pose)) }
+
+    private fun touchArea(out: FloatArray, who: Hero, p: Pose, x: Float, y: Float, right: Boolean): FloatArray {
+        val b = Look.box(who, p)
+        val slack = dp(4f)
+        val w = min(petSize * 0.58f, dp(40f)); val h = min(petSize * 0.60f, dp(44f))
+        val l = max(-(if (right) b.l else -b.r) * petSize + slack, w)
+        val r = max((if (right) b.r else -b.l) * petSize + slack, w)
+        box(out, x, y, l, max(-b.t * petSize + slack, h), r, max(b.b * petSize + slack, h))
+        return out
+    }
+
+    private fun box(o: FloatArray, x: Float, y: Float, l: Float, t: Float, r: Float, b: Float) {
+        o[0] = x - l; o[1] = y - t; o[2] = x + r; o[3] = y + b
+    }
+
+    private val touchBox = FloatArray(4)
+
+    /** True when a touch at this screen point is on the first character. */
+    fun petHit(x: Float, y: Float): Boolean = petTouch(touchBox).let { x >= it[0] && x <= it[2] && y >= it[1] && y <= it[3] }
+
+    fun partnerHit(x: Float, y: Float): Boolean =
+        partner.shown && partnerTouch(touchBox).let { x >= it[0] && x <= it[2] && y >= it[1] && y <= it[3] }
+
+    /** The clock would vanish behind a big character, so its window goes in front then. */
+    val clockInFront: Boolean get() = chosenSize() > clockW * 1.25f
 
     /** Generous hit test for the floating clock in screen (raw) coordinates. */
     fun clockHitScreen(rawX: Float, rawY: Float): Boolean {
@@ -2489,6 +2552,7 @@ class PetController(val density: Float) {
             host?.onHaptic(if (points > 1) HAPTIC_LIGHT else HAPTIC_TICK)
         }
         extras.finished?.let { finishGame(it) }
+        if (extras.game == null) gameSize(false)
         // after being carried, thrown or poked it goes on playing
         if (extras.game != null && !busyWithUser() && !patting &&
             state != PetState.GAME && state != PetState.POKE
@@ -2505,7 +2569,8 @@ class PetController(val density: Float) {
         toyActive = false
         toyHeld = false
         timeSinceInteraction = 0f
-        if (!extras.startGame(kind)) { stopGame(); return }
+        gameSize(kind in MiniGame.KINDS)
+        if (!extras.startGame(kind)) { stopGame(); gameSize(false); return }
         mvx = 0f; mvy = 0f
         enter(PetState.GAME)
         host?.requestFrame()
@@ -2515,6 +2580,7 @@ class PetController(val density: Float) {
         if (extras.game == null) return
         extras.stopGame()
         if (state == PetState.GAME) enter(PetState.IDLE)
+        gameSize(false)
         clampPet()
     }
 
@@ -2532,6 +2598,7 @@ class PetController(val density: Float) {
     }
 
     private fun finishGame(g: MiniGame) {
+        gameSize(false)
         clampPet()
         if (state == PetState.GAME) enter(PetState.IDLE)
         val score = g.score
@@ -3319,7 +3386,7 @@ class PetController(val density: Float) {
     }
     private fun drawFocusPill(canvas: Canvas, winLeft: Float, winTop: Float, text: String) {
         val s = petSize
-        focusText.textSize = (s * 0.13f).coerceAtLeast(dp(8f))
+        focusText.textSize = (s * 0.13f).coerceIn(dp(8f), dp(24f))
         val tw = focusText.measureText(text)
         val fm = focusText.fontMetrics
         val th = fm.descent - fm.ascent

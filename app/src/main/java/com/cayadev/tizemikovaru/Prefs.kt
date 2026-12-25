@@ -29,7 +29,8 @@ object Prefs {
     const val KEY_CLOCK_X = "clock_x"
     const val KEY_CLOCK_Y = "clock_y"
 
-    const val KEY_PET_SIZE = "pet_size"                         // small | medium | large
+    const val KEY_PET_SIZE = "pet_size"                         // small | medium | large | giant | huge; absent = never chosen
+    const val KEY_PET_PERCENT = "pet_percent"                   // Int, share of the short screen side; 0 = use pet_size
     const val KEY_ACCEL = "accel_physics_enabled"                 // Boolean, default false
     const val KEY_NOTIF_REACTION = "notification_reaction_enabled" // Boolean, default true
 
@@ -59,6 +60,8 @@ object Prefs {
     const val SIZE_MEDIUM = "medium"
     const val SIZE_LARGE = "large"
     const val SIZE_GIANT = "giant"
+    const val SIZE_HUGE = "huge"
+    val PET_SIZES = listOf(SIZE_SMALL, SIZE_MEDIUM, SIZE_LARGE, SIZE_GIANT, SIZE_HUGE)
 
     // fun update
     const val KEY_MUSIC_REACTION = "music_reaction_enabled"   // Boolean, default true
@@ -197,7 +200,9 @@ object Prefs {
         false
     }
     fun showClock(p: SharedPreferences): Boolean = p.getBoolean(KEY_SHOW_CLOCK, true)
-    fun petSize(p: SharedPreferences): String = p.getString(KEY_PET_SIZE, SIZE_MEDIUM) ?: SIZE_MEDIUM
+    /** The named size, or null while the user has never chosen one. */
+    fun petSize(p: SharedPreferences): String? = p.getString(KEY_PET_SIZE, null)?.takeIf { it in PET_SIZES }
+    fun petPercent(p: SharedPreferences): Int = try { p.getInt(KEY_PET_PERCENT, 0) } catch (_: Exception) { 0 }
     fun accelEnabled(p: SharedPreferences): Boolean = p.getBoolean(KEY_ACCEL, false)
     fun clockDesign(p: SharedPreferences): String =
         (p.getString(KEY_CLOCK_DESIGN, DESIGN_CAPSULE) ?: DESIGN_CAPSULE).let { if (it in CLOCK_DESIGNS) it else DESIGN_CAPSULE }

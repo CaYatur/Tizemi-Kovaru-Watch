@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Round-watch settings screen. Tap-to-cycle rows replace the long radio lists. -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/settingsScroll"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -856,6 +857,67 @@
                     android:layout_marginStart="6dp"
                     android:importantForAccessibility="no"
                     android:src="@drawable/ic_chevron_right" />
+            </LinearLayout>
+            <com.cayadev.tizemikovaru.SizePreviewView
+                android:id="@+id/sizePreview"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/size_preview"
+                android:layout_marginStart="14dp"
+                android:layout_marginEnd="14dp"
+                android:importantForAccessibility="no" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="10dp"
+                android:paddingTop="4dp"
+                android:paddingEnd="10dp"
+                android:paddingBottom="8dp">
+
+                <TextView
+                    android:id="@+id/sizeMinus"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:background="@drawable/bg_quick_action"
+                    android:clickable="true"
+                    android:contentDescription="@string/size_smaller"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:includeFontPadding="false"
+                    android:text="−"
+                    android:textColor="?attr/heroText"
+                    android:textSize="20sp"
+                    android:textStyle="bold"
+                    tools:ignore="HardcodedText" />
+
+                <SeekBar
+                    android:id="@+id/sizeSlider"
+                    android:layout_width="0dp"
+                    android:layout_height="48dp"
+                    android:layout_weight="1"
+                    android:contentDescription="@string/size_slider"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="14dp"
+                    android:progressBackgroundTint="?attr/heroLine"
+                    android:progressTint="?attr/heroAccent"
+                    android:thumbTint="?attr/heroAccent" />
+
+                <TextView
+                    android:id="@+id/sizePlus"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:background="@drawable/bg_quick_action"
+                    android:clickable="true"
+                    android:contentDescription="@string/size_bigger"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:includeFontPadding="false"
+                    android:text="+"
+                    android:textColor="?attr/heroText"
+                    android:textSize="20sp"
+                    android:textStyle="bold"
+                    tools:ignore="HardcodedText" />
             </LinearLayout>
             <View
                 android:layout_width="match_parent"

@@ -83,7 +83,7 @@ class Partner(private val c: PetController, private val rnd: Random) {
 
     // ---------------------------------------------------------------- touches
 
-    fun hit(px: Float, py: Float) = shown && abs(px - x) <= c.petSize * 0.42f && abs(py - y) <= c.petSize * 0.52f
+    fun hit(px: Float, py: Float) = c.partnerHit(px, py)
 
     fun onTap() {
         if (airborne) return
@@ -146,7 +146,7 @@ class Partner(private val c: PetController, private val rnd: Random) {
 
     // ---------------------------------------------------------------- simulation
 
-    private fun speed() = c.px(55f) * hero.pace * (if (c.isTired) 0.7f else 1f)
+    private fun speed() = c.px(55f) * c.scale * hero.pace * (if (c.isTired) 0.7f else 1f)
 
     private fun moveTo(tx: Float, ty: Float, dt: Float, speed: Float): Boolean {
         val p = c.place(tx, ty)
@@ -370,11 +370,18 @@ class Partner(private val c: PetController, private val rnd: Random) {
 
     /** Two characters never stand inside each other for long. */
     private fun keepApart(dt: Float) {
-        if (airborne || act == Act.MEET || act == Act.SIT || act == Act.WATCH || act == Act.DANCE || c.isBusyWithUser()) return
+        if (airborne || act == Act.SIT || act == Act.WATCH || c.isBusyWithUser()) return
         val dx = x - c.mx; val dy = y - c.my
-        val want = c.petSize * 0.62f
+        val close = act == Act.MEET || act == Act.DANCE
+        val want = min(c.petSize * (if (close) 0.52f else 0.62f), c.sideRoom() * 0.92f)
         if (abs(dx) >= want || abs(dy) >= c.petSize * 0.7f) return
-        x += (if (dx >= 0f) 1f else -1f) * min(want - abs(dx), c.px(70f) * dt)
+        val dir = if (dx >= 0f) 1f else -1f
+        val step = min(want - abs(dx), c.px(70f) * c.scale * dt)
+        val before = x
+        if (!close || together) { x += dir * step; keepInside() }
+        // at the edge of the screen the other one makes room
+        val rest = step - abs(x - before)
+        if (rest > 0.01f) c.makeRoom(-dir * rest)
     }
 
     companion object {

@@ -70,6 +70,10 @@
     <string name="size_medium">Orta</string>
     <string name="size_large">Büyük</string>
     <string name="size_giant">Dev</string>
+    <string name="size_huge">Kocaman</string>
+    <string name="size_slider">Yüzde olarak boyut</string>
+    <string name="size_smaller">Küçült</string>
+    <string name="size_bigger">Büyüt</string>
     <string name="label_visibility">Görünürlük</string>
     <string name="visibility_strict_short">Sadece kadran</string>
     <string name="visibility_menus_short">Kadran + menüler</string>

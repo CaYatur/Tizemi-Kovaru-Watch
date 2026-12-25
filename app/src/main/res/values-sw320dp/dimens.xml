@@ -2,4 +2,5 @@
 <resources>
     <!-- phones -->
     <dimen name="portrait">76dp</dimen>
+    <dimen name="size_preview">110dp</dimen>
 </resources>

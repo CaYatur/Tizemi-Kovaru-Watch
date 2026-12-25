@@ -26,6 +26,7 @@ Each has five outfits (Stage, Midnight, Daylight, Neon, Golden Encore) and 16 dr
 
 ## What they do
 
+- **Size:** from a small companion to a character taller than the phone is wide. Five named sizes, and a slider for everything in between. On a phone, each of the two can be as tall as the screen is wide.
 - **Touch:** tap to poke, double-tap for hearts, rub the head to pat, drag to carry, flick to throw. Hold a character and it throws its toy.
 - **Clock:** a floating clock in 6 designs and 5 fonts that they push, steal and sit on. You can drag it too.
 - **Games:** Toy Rain, Hide and Seek, Hoop Throw and Tap to the Beat, with best scores.
@@ -42,11 +43,11 @@ Quick ways: the watch tile or the "T & K On/Off" entry in the watch's app list, 
 
 Needs Wear OS 3 or newer (API 30), or Android 11 or newer.
 
-1. Get `app-debug.apk` from a run of [Build and test](../../actions/workflows/build.yml), or build it (below).
-2. Install it: `adb install -r app-debug.apk`. On a watch, first turn on Wireless debugging in Developer options and connect with `adb pair` and `adb connect`.
+1. Get the APK from [Releases](../../releases), or build it (below).
+2. On a phone, open the file. For a watch: `adb install -r Tizemi-Kovaru-1.1.0.apk`. Before that, turn on Wireless debugging in the watch's Developer options and connect with `adb pair` and `adb connect`.
 3. Open the app and turn on **Tizemi & Kovaru Overlay** under Accessibility.
 
-An APK from another build has another debug signature: uninstall the old one first.
+Releases are signed with one key, so a newer one installs over an older one. A build of your own, or the test version 1.0.0, has another signature: uninstall it first.
 
 The app has no internet permission, so nothing it sees can leave the device. The accessibility service is used to draw above other apps and to know when the watch face or home screen is showing.
 
@@ -57,6 +58,10 @@ The app has no internet permission, so nothing it sees can leave the device. The
 ```
 
 JDK 17 and Android SDK 34 are needed. The emulator check in `.github/scripts/smoke-test.sh` installs the APK on a phone and a watch emulator, switches it on and off, changes characters and plays the games. Start it from Actions with **Run workflow**.
+
+### Releases
+
+[Release](../../actions/workflows/release.yml) builds, tests and signs the version in `app/build.gradle.kts` and prepares a draft with the notes from `docs/releases`. It needs four repository secrets: `SIGNING_KEYSTORE_BASE64`, `SIGNING_STORE_PASSWORD`, `SIGNING_KEY_ALIAS` and `SIGNING_KEY_PASSWORD`. Without them the draft has no APK.
 
 ## Credits and licences
 

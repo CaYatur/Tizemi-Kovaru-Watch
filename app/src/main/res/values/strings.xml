@@ -70,6 +70,10 @@
     <string name="size_medium">Medium</string>
     <string name="size_large">Large</string>
     <string name="size_giant">Giant</string>
+    <string name="size_huge">Huge</string>
+    <string name="size_slider">Size in percent</string>
+    <string name="size_smaller">Smaller</string>
+    <string name="size_bigger">Bigger</string>
     <string name="label_visibility">Visibility</string>
     <string name="visibility_strict_short">Watch face only</string>
     <string name="visibility_menus_short">Watch face + menus</string>
