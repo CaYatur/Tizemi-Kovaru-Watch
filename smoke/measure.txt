@@ -1,0 +1,55 @@
+== 2d
+Total frames rendered: 179
+Janky frames: 165 (92.18%)
+50th percentile: 125ms
+90th percentile: 350ms
+95th percentile: 450ms
+           Java Heap:     8196                          24008
+         Native Heap:    36852                          37960
+            Graphics:        0                              0
+           TOTAL PSS:    59586            TOTAL RSS:   144788       TOTAL SWAP PSS:      188
+ 6084 u0_a192      20   0  13G 144M  74M S 29.6   5.8   0:16.46 com.cayadev.tizemikovaru
+== mini
+Total frames rendered: 106
+Janky frames: 99 (93.40%)
+50th percentile: 300ms
+90th percentile: 700ms
+95th percentile: 750ms
+           Java Heap:    12048                          27860
+         Native Heap:    40024                          41132
+            Graphics:        0                              0
+           TOTAL PSS:    67391            TOTAL RSS:   153704       TOTAL SWAP PSS:      186
+ 6281 u0_a192      20   0  13G 153M  77M R 51.8   6.1   0:18.50 com.cayadev.tizemikovaru
+== model
+Total frames rendered: 112
+Janky frames: 103 (91.96%)
+50th percentile: 400ms
+90th percentile: 850ms
+95th percentile: 1000ms
+           Java Heap:    11472                          27284
+         Native Heap:    39952                          41060
+            Graphics:        0                              0
+           TOTAL PSS:    66642            TOTAL RSS:   152948       TOTAL SWAP PSS:      186
+ 6389 u0_a192      20   0  13G 153M  76M S 21.8   6.1   0:19.64 com.cayadev.tizemikovaru
+== big-mini
+Total frames rendered: 70
+Janky frames: 65 (92.86%)
+50th percentile: 350ms
+90th percentile: 700ms
+95th percentile: 750ms
+           Java Heap:     9588                          25404
+         Native Heap:    29208                          30316
+            Graphics:        0                              0
+           TOTAL PSS:    54065            TOTAL RSS:   140368       TOTAL SWAP PSS:      186
+ 6490 u0_a192      20   0  13G 140M  76M S 78.5   5.6   0:17.36 com.cayadev.tizemikovaru
+== big-model
+Total frames rendered: 71
+Janky frames: 69 (97.18%)
+50th percentile: 150ms
+90th percentile: 350ms
+95th percentile: 500ms
+           Java Heap:     9832                          25648
+         Native Heap:    29344                          30452
+            Graphics:        0                              0
+           TOTAL PSS:    54367            TOTAL RSS:   140684       TOTAL SWAP PSS:      186
+ 6590 u0_a192      20   0  13G 141M  76M R 73.0   5.6   0:18.95 com.cayadev.tizemikovaru
