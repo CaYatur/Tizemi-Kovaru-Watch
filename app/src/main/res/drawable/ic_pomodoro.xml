@@ -25,7 +25,7 @@
         android:fillColor="#00000000"
         android:pathData="M12,5.2A8.3,8.3 0 0,1 20.3,13.5" />
     <path
-        android:strokeColor="#FFFFFFFF"
+        android:strokeColor="?attr/heroPlainText"
         android:strokeWidth="1.6"
         android:strokeLineCap="round"
         android:pathData="M12,13.5L12,8.8M12,13.5L15.2,15.1" />

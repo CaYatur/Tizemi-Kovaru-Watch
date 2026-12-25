@@ -79,7 +79,13 @@ find_tap() {
 }
 alive() { adb shell pidof $PKG >/dev/null && echo yes || echo no; }
 toggle() { adb shell am start -n $PKG/.ToggleActivity -a "$PKG.action.$1" >/dev/null; sleep 4; }
-home() { adb shell input keyevent KEYCODE_HOME; sleep 4; }
+# HOME on a watch jumps between the watch face and the app list, so make sure to end on the watch face
+home() {
+  adb shell input keyevent KEYCODE_HOME; sleep 4
+  [ "$KIND" = watch ] || return
+  adb shell uiautomator dump /sdcard/home.xml >/dev/null 2>&1
+  if adb shell cat /sdcard/home.xml | grep -q 'text="Apps"'; then adb shell input keyevent KEYCODE_HOME; sleep 4; fi
+}
 bool() { [ "$1" -gt 0 ] && echo yes || echo no; }
 
 boot
