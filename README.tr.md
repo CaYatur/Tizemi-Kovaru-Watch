@@ -29,6 +29,7 @@ Her birinin beş kıyafeti (Sahne, Gece, Gündüz, Neon, Altın Encore) ve kıya
 ## Neler yaparlar
 
 - **Boyut:** küçük bir yol arkadaşından, telefonun eninden daha uzun bir karaktere kadar. Beş hazır boy var, aradaki her şey için de kaydırma çubuğu. Telefonda ikisi birlikteyken her biri ekranın eni kadar olabilir.
+- **2D veya 3D:** çizimler ya da kendi 3D modelleri. **3D mini** çizimlerdeki büyük başlı hâlleri, **3D model** gerçek oranları. Telefon her kareyi canlı çizer; saat hareketleri bir kez çekip kısa döngüler olarak oynatır, bu pili korur. 3D açılamazsa çizimler gösterilir.
 - **Dokunma:** dokun dürt, çift dokun kalpler, başını ov okşa, sürükle taşı, fırlat uçur. Basılı tutarsan oyuncağını atar.
 - **Saat:** 6 tasarım ve 5 yazı tipli hareketli saat; iterler, çalarlar, üstüne otururlar. Sen de sürükleyebilirsin.
 - **Oyunlar:** Oyuncak Yağmuru, Saklambaç, Potaya Atış, Ritim Dokunuşu; rekorlar saklanır.
@@ -46,7 +47,7 @@ Kısa yollar: saatte kutucuk veya uygulama listesindeki "T & K Aç/Kapat", telef
 Wear OS 3 veya üstü (API 30) ya da Android 11 veya üstü gerekir.
 
 1. APK'yı [Releases](../../releases) sayfasından al veya kendin derle (aşağıda).
-2. Telefonda dosyayı aç. Saat için: `adb install -r Tizemi-Kovaru-1.1.0.apk`. Bundan önce saatin Geliştirici seçeneklerinden Kablosuz hata ayıklamayı aç, sonra `adb pair` ve `adb connect` ile bağlan.
+2. Telefonda dosyayı aç. Saat için: `adb install -r Tizemi-Kovaru-1.2.0.apk`. Bundan önce saatin Geliştirici seçeneklerinden Kablosuz hata ayıklamayı aç, sonra `adb pair` ve `adb connect` ile bağlan.
 3. Uygulamayı aç ve Erişilebilirlik altından **Tizemi & Kovaru Katmanı**nı aç.
 
 Yayınlanan sürümler aynı anahtarla imzalanır, yenisi eskisinin üzerine kurulur. Kendi derlediğin APK'nın ve 1.0.0 deneme sürümünün imzası farklıdır; önce onu kaldır.
@@ -74,9 +75,9 @@ JDK 17 ve Android SDK 34 gerekir. `.github/scripts/smoke-test.sh` APK'yı sanal 
 ## Emeği geçenler ve lisanslar
 
 - **Kod:** [MIT](LICENSE), © 2026 Çağan Turgut (CaYaDev). Aynı kişinin aynı lisanslı [MikuWatch](https://github.com/CaYatur/MikuWatch) projesinden türedi; o proje ayrıdır ve hiçbir görseli burada yoktur.
-- **Karakterler:** çizimler ve uygulama simgesi MIT lisansında değildir, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) lisanslıdır. Kullanırken şöyle belirt:
+- **Karakterler:** çizimler, 3D modeller ve uygulama simgesi MIT lisansında değildir, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) lisanslıdır. Kullanırken şöyle belirt:
   - Kovaru, Çağan Turgut, CC BY 4.0, https://github.com/CaYatur/Kovaru
   - Tizemi, Çağan Turgut, CC BY 4.0, https://github.com/CaYatur/Tizemi
 
-  Buradaki duruşlar o modellerden üretildi. Sahibi, ikisi de yetişkin sahne sanatçısı olan karakterlerin cinsel veya nefret içerikli işlerde kullanılmamasını ve onun adına konuşuyormuş gibi gösterilmemesini rica eder.
+  Buradaki çizimler o modellerden üretildi; `app/src/main/assets/3d` içindeki 3D modeller de onların hafifletilmiş kopyalarıdır (yaklaşık 78.000 ve 65.000 üçgen). Beden, kıyafet, yüz ve hareketler aynı kişinindir. Sahibi, ikisi de yetişkin sahne sanatçısı olan karakterlerin cinsel veya nefret içerikli işlerde kullanılmamasını ve onun adına konuşuyormuş gibi gösterilmemesini rica eder.
 - **Yazı tipleri:** CaYa Font, Çağan Turgut; Pixelify Sans, [SIL Open Font License 1.1](https://scripts.sil.org/OFL).

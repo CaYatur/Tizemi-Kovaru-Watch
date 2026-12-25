@@ -173,6 +173,7 @@ class Paint3D(assets: AssetManager) {
                 glUniform1f(face.u("uIr"), if (eye && look.iris != null) 1f else 0f)
                 look.iris?.let { color(face.u("uI0"), it[0]); color(face.u("uI1"), it[1]) }
                 glUniform2f(face.u("uEye"), if (hero == Hero.KOVARU) 268f else 278f, if (hero == Hero.KOVARU) 112f else 130f)
+                glUniform1f(face.u("uAl"), 1f); glUniform1f(face.u("uSoft"), 0.045f); glUniform1f(face.u("uFace"), 99f)
                 bind(face, if (eye) eyes[small] else mouths[small])
                 range(d)
             }

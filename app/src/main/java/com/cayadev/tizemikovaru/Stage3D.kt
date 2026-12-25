@@ -323,7 +323,7 @@ class Stage3D(private val context: Context, private val onPicture: () -> Unit, p
         val ms = (System.nanoTime() - start) / 1e6f
         drawMs = if (pictures == 0) ms else drawMs + (ms - drawMs) * 0.1f
         pictures++
-        if (pictures % 300 == 0) Log.i(TAG, "3D: $pictures pictures, %.1f ms each, $side px, $chip".format(drawMs))
+        if (pictures == 60 || pictures % 3000 == 0) Log.i(TAG, "3D: $pictures pictures, %.1f ms each, $side px, $chip".format(drawMs))
     }
 
     private fun end() {
