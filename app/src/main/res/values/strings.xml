@@ -1,0 +1,146 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Tizemi &amp; Kovaru</string>
+    <string name="accessibility_service_label">Tizemi &amp; Kovaru Overlay</string>
+    <string name="accessibility_service_description">Draws Tizemi, Kovaru and a draggable clock on top of your screen. Only the small areas around the characters and the clock receive touches; everything else passes through. The service looks at window names and types to know when the watch face or home screen is showing, and at incoming notifications only to let the characters react. Nothing leaves your device.</string>
+    <string name="title_app">Tizemi &amp; Kovaru</string>
+
+    <!-- Service status -->
+    <string name="status_active">Active</string>
+    <string name="status_off">Off</string>
+    <string name="status_pet_off">Hidden</string>
+    <string name="btn_open_accessibility">Open Accessibility Settings</string>
+    <string name="hint_enable_service">Turn on \"Tizemi &amp; Kovaru Overlay\" under Installed apps / Downloaded services.</string>
+    <string name="hint_enable_service_phone">Turn on \"Tizemi &amp; Kovaru Overlay\" under Accessibility → Installed apps / Downloaded apps.</string>
+    <string name="label_last_foreground">Last seen screen: %1$s</string>
+    <string name="toast_service_off">Turn on the accessibility service first</string>
+    <string name="toast_settings_unavailable">Could not open accessibility settings</string>
+    <string name="friendship_badge">Lv.%1$d · %2$d XP</string>
+
+    <!-- Characters -->
+    <string name="character_tizemi">Tizemi</string>
+    <string name="character_kovaru">Kovaru</string>
+    <string name="character_duo">Both</string>
+    <string name="race_score">Toy race: Tizemi %1$d : %2$d Kovaru</string>
+    <string name="show_pet">Show on Screen</string>
+    <string name="note_show_pet">While off, the characters, the floating clock and every reaction stop completely.</string>
+
+    <!-- On/off from outside the app -->
+    <string name="toast_pet_on">On stage!</string>
+    <string name="toast_pet_off">Hidden</string>
+    <string name="toast_switch_on_first">Turn on \"Show on Screen\" first</string>
+    <string name="toggle_app_name">T &amp; K On/Off</string>
+    <string name="shortcut_toggle_short">Show/hide</string>
+    <string name="shortcut_toggle_long">Show or hide Tizemi &amp; Kovaru</string>
+    <string name="tile_label">Tizemi &amp; Kovaru</string>
+    <string name="tile_description">Show or hide the characters</string>
+    <string name="tile_state_on">On</string>
+    <string name="tile_state_off">Off</string>
+    <string name="tile_service_off">Service is off</string>
+    <string name="tile_open_settings">Open</string>
+    <string name="tile_turn_on">Turn on</string>
+    <string name="tile_turn_off">Turn off</string>
+    <string name="hint_quick_toggle_watch">Quick on/off: add the \"T &amp; K\" tile, or open \"T &amp; K On/Off\" from the app list.</string>
+    <string name="hint_quick_toggle_phone">Quick on/off: add the tile to Quick Settings, or hold the app icon.</string>
+
+    <!-- Quick actions -->
+    <string name="label_quick_actions">Quick Actions</string>
+    <string name="qa_toy_microphone">Throw Mic</string>
+    <string name="qa_toy_record">Throw Record</string>
+    <string name="qa_dance">Dance</string>
+    <string name="qa_concert">Concert</string>
+    <string name="qa_games">Games</string>
+    <string name="qa_fortune">Fortune</string>
+    <string name="qa_trick">Do a Trick</string>
+    <string name="qa_steal">Steal Clock</string>
+    <string name="qa_focus">Focus %1$dm</string>
+    <string name="qa_focus_stop">Stop Focus</string>
+    <string name="qa_reset">Reset</string>
+
+    <!-- Look -->
+    <string name="section_pet">Look</string>
+    <string name="label_outfit">Outfit</string>
+    <string name="outfit_stage">Stage</string>
+    <string name="outfit_midnight">Midnight</string>
+    <string name="outfit_daylight">Daylight</string>
+    <string name="outfit_neon">Neon</string>
+    <string name="outfit_gold">Golden Encore</string>
+    <string name="label_size_short">Size</string>
+    <string name="size_small">Small</string>
+    <string name="size_medium">Medium</string>
+    <string name="size_large">Large</string>
+    <string name="size_giant">Giant</string>
+    <string name="label_visibility">Visibility</string>
+    <string name="visibility_strict_short">Watch face only</string>
+    <string name="visibility_menus_short">Watch face + menus</string>
+    <string name="visibility_everywhere_short">Everywhere</string>
+    <string name="visibility_strict_short_phone">Home screen only</string>
+    <string name="visibility_menus_short_phone">Home screen + app drawer</string>
+    <string name="label_effects">Effects &amp; Accessories</string>
+    <string name="effect_auto">Auto (by Level)</string>
+    <string name="effect_off">Off</string>
+    <string name="effect_confetti">Stage Confetti</string>
+    <string name="effect_stars">Star Halo</string>
+    <string name="effect_snow">Snowflakes</string>
+    <string name="effect_crown">Mini Crown</string>
+    <string name="effect_headphones">Headphones</string>
+    <string name="effect_cat_ears">Cat Ears</string>
+    <string name="effect_accessory_duo">Cat Ears + Headphones</string>
+    <string name="label_opacity">Opacity</string>
+    <string name="value_percent">%1$d%%</string>
+    <string name="label_anim_speed">Animation</string>
+    <string name="anim_smooth">Smooth</string>
+    <string name="anim_balanced">Balanced</string>
+    <string name="anim_saver">Battery saver</string>
+
+    <!-- Floating clock -->
+    <string name="section_clock">Floating Clock</string>
+    <string name="show_clock">Show Clock</string>
+    <string name="label_design_short">Design</string>
+    <string name="design_capsule">Stage Capsule</string>
+    <string name="design_neon_glow">Neon Glow</string>
+    <string name="design_stage_pass">Backstage Pass</string>
+    <string name="design_retro_lcd">Retro LCD</string>
+    <string name="design_minimal">Minimal</string>
+    <string name="design_sticker">Sticker</string>
+    <string name="label_font_short">Font</string>
+    <string name="font_caya">CaYa Font</string>
+    <string name="font_sans_bold">Modern Bold</string>
+    <string name="font_mono">Mono</string>
+    <string name="font_serif">Classic Serif</string>
+    <string name="font_pixel">Pixel</string>
+    <string name="label_clock_size_short">Clock Size</string>
+    <string name="label_accent_short">Accent Color</string>
+    <string name="accent_auto_short">Match outfit</string>
+    <string name="accent_red_short">Red</string>
+    <string name="accent_gold_short">Gold</string>
+    <string name="accent_violet_short">Violet</string>
+    <string name="accent_ice_short">Ice</string>
+    <string name="accent_pink_short">Pink</string>
+
+    <!-- Fun and reactions -->
+    <string name="section_fun">Fun &amp; Reactions</string>
+    <string name="speech_bubbles_chat">Speech Bubbles</string>
+    <string name="music_dance">Music Dance</string>
+    <string name="tilt_shake">Tilt &amp; Shake</string>
+    <string name="notification_jump">Notification Jump</string>
+    <string name="haptics">Haptics</string>
+    <string name="hourly_show">Hourly Mini Show</string>
+    <string name="tricks">Tricks</string>
+    <string name="special_days">Special Days</string>
+    <string name="step_buddy">Step Buddy</string>
+    <string name="label_focus_length">Focus Length</string>
+    <string name="value_minutes">%1$d min</string>
+    <string name="media_access_button">Allow media access to detect phone music</string>
+    <string name="toast_media_access_unavailable">Notification access settings unavailable</string>
+    <string name="toast_steps_permission_denied">Step Buddy needs activity permission to count steps</string>
+    <string name="hint_gestures_short">Tap: poke · Double-tap: hearts\nDrag: carry · Flick: throw\nHold a character: it throws its toy</string>
+
+    <!-- Games -->
+    <string name="game_rain">Toy Rain</string>
+    <string name="game_hide">Hide and Seek</string>
+    <string name="game_hoop">Hoop Throw</string>
+    <string name="game_beat">Tap to the Beat</string>
+    <string name="game_best">Best: %1$d</string>
+    <string name="game_stop">End game</string>
+</resources>

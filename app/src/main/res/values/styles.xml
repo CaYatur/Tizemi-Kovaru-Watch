@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.TizemiKovaru" parent="@android:style/Theme.DeviceDefault.NoActionBar">
+        <item name="android:windowBackground">#FF000000</item>
+        <item name="android:colorBackground">#FF000000</item>
+        <item name="android:fontFamily">sans-serif</item>
+    </style>
+
+    <!-- Red, black and white like the stage outfit and the headphones -->
+    <style name="Theme.Tizemi" parent="Theme.TizemiKovaru">
+        <item name="android:colorAccent">#FFFF5A6E</item>
+        <item name="heroAccent">#FFD9233B</item>
+        <item name="heroOnAccent">#FFFFFFFF</item>
+        <item name="heroText">#FFFF5A6E</item>
+        <item name="heroSecond">#FFF6F1EC</item>
+        <item name="heroThird">#FFB3A1D0</item>
+        <item name="heroSurface">#FF17151C</item>
+        <item name="heroRaised">#FF2A1119</item>
+        <item name="heroLine">#FF3A2A38</item>
+        <item name="heroPlainText">#FFF6F1EC</item>
+        <item name="heroSoftText">#FFB9AEC4</item>
+        <item name="heroRipple">#55FF5A6E</item>
+        <item name="heroToyIcon">@drawable/ic_toy_microphone</item>
+    </style>
+
+    <!-- Charcoal, cream and saffron like his coat and hoodie -->
+    <style name="Theme.Kovaru" parent="Theme.TizemiKovaru">
+        <item name="android:colorAccent">#FFF8B53A</item>
+        <item name="heroAccent">#FFF2A516</item>
+        <item name="heroOnAccent">#FF1B1C22</item>
+        <item name="heroText">#FFF8B53A</item>
+        <item name="heroSecond">#FFEFE9DE</item>
+        <item name="heroThird">#FFD3D6DD</item>
+        <item name="heroSurface">#FF1A1C22</item>
+        <item name="heroRaised">#FF2B2412</item>
+        <item name="heroLine">#FF3C3F4A</item>
+        <item name="heroPlainText">#FFF3EDE2</item>
+        <item name="heroSoftText">#FFB8B2A8</item>
+        <item name="heroRipple">#55F2A516</item>
+        <item name="heroToyIcon">@drawable/ic_toy_record</item>
+    </style>
+</resources>

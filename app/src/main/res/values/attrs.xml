@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Colours that change with the leading character. -->
+    <attr name="heroAccent" format="color" />       <!-- buttons, switches -->
+    <attr name="heroOnAccent" format="color" />     <!-- text on heroAccent -->
+    <attr name="heroText" format="color" />         <!-- accent bright enough for text on black -->
+    <attr name="heroSecond" format="color" />       <!-- second colour of the icons -->
+    <attr name="heroThird" format="color" />
+    <attr name="heroSurface" format="color" />      <!-- cards -->
+    <attr name="heroRaised" format="color" />       <!-- buttons on the background, the main switch -->
+    <attr name="heroLine" format="color" />
+    <attr name="heroPlainText" format="color" />
+    <attr name="heroSoftText" format="color" />
+    <attr name="heroRipple" format="color" />
+    <attr name="heroToyIcon" format="reference" />
+</resources>
