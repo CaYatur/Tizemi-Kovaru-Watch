@@ -43,7 +43,7 @@ class Actor3DTest {
         val edge = Actor3D.MARGIN / 2f
         for (hero in Hero.values()) for (small in listOf(true, false)) {
             val m = model(hero)
-            assertTrue(m.joints.size <= 80)
+            assertTrue(m.joints.size <= 255)
             val a = Actor3D(hero, m)
             for (pose in Pose.values()) for (right in listOf(true, false)) {
                 val f = Frame3D().also {

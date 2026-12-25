@@ -30,16 +30,25 @@ class RigTest {
                 val real = FloatArray(m.joints.size * 16) { b.float }
                 val small = FloatArray(m.joints.size * 16) { b.float }
                 val rig = Rig(m, hero)
-                rig.apply(if (name == "y_sit") sit else Moves3D.stances.getValue(poses.getValue(name)), yaw)
-                if (physics) repeat(40) { rig.physics(1f / 60f) }
+                fun stance(n: String) = if (n == "y_sit") sit else Moves3D.stances.getValue(poses.getValue(n))
+                if ('>' in name) { // from one pose to another while turning, in the middle of the swing
+                    val (from, to) = name.split('>')
+                    rig.apply(stance(from), 0.2f); repeat(20) { rig.physics(1f / 60f) }
+                    for (k in 1..14) { rig.apply(stance(to), 0.2f + 0.04f * k); rig.physics(1f / 60f) }
+                } else {
+                    rig.apply(stance(name), yaw)
+                    if (physics) repeat(40) { rig.physics(1f / 60f) }
+                }
                 val out = FloatArray(m.joints.size * 12)
                 for ((want, chibi) in listOf(real to false, small to true)) {
                     rig.matrices(chibi, out)
                     for ((i, j) in m.joints.withIndex()) {
-                        val loose = j.name.startsWith("etek") || j.name.startsWith("kuyruk") || j.name.startsWith("sacYan")
+                        val loose = listOf("etek", "kuyruk", "sac", "mont").any { a -> j.name.startsWith(a) }
                         if (loose && !physics) continue
                         // Tizemi's skirt lies on a raised thigh here; in the original the thigh goes through it
                         if (hero == Hero.TIZEMI && j.name.startsWith("etek") && name != "y_idle") continue
+                        // the side locks are kept closer to the face here
+                        if ('>' in name && (j.name.startsWith("sacYan") || j.name.startsWith("kuyruk"))) continue
                         for (r in 0..2) for (c in 0..3)
                             assertEquals("$hero $name ${j.name} small=$chibi [$r,$c]", want[i * 16 + c * 4 + r], out[i * 12 + r * 4 + c], if (loose) 0.01f else 0.002f)
                     }
@@ -72,6 +81,29 @@ class RigTest {
                 rig.matrices(it % 2 == 0, out)
                 for (v in out) assertTrue("$hero frame $it: $v", v.isFinite() && abs(v) < 12f)
             }
+        }
+    }
+
+    @Test fun `what hangs loose trails behind a moving body and stays where it belongs`() {
+        for (hero in Hero.values()) {
+            val m = model(hero)
+            val rig = Rig(m, hero)
+            val out = FloatArray(m.joints.size * 12)
+            val hem = (1..8).map { m.joint("etek${it}b") }
+            /** Where the lower edge is on average, a hand's breadth below the last bones. */
+            fun hem(dx: Float, dy: Float): Float {
+                repeat(60) { rig.apply(Moves3D.stances.getValue(Pose.IDLE), 0f); rig.physics(1f / 60f, dx / 60f, dy / 60f) }
+                rig.matrices(false, out)
+                return hem.map { j ->
+                    val p = m.joints[j].p
+                    out[j * 12] * p[0] + out[j * 12 + 1] * (p[1] - 0.1f) + out[j * 12 + 2] * p[2] + out[j * 12 + 3]
+                }.average().toFloat()
+            }
+            val still = hem(0f, 0f)
+            assertTrue("$hero right", hem(1f, 0f) < still - 0.004f)
+            assertTrue("$hero left", hem(-1f, 0f) > still + 0.004f)
+            assertEquals("$hero at rest again", still, hem(0f, 0f), 0.002f)
+            for (v in listOf(2.4f, -2.4f)) assertTrue("$hero far", abs(hem(v, 1.2f) - still) < 0.09f)
         }
     }
 }

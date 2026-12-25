@@ -119,7 +119,7 @@ object Look {
             Pose.IDLE to Box(-0.184f, -0.444f, 0.226f, 0.483f),
             Pose.WALK1 to Box(-0.208f, -0.431f, 0.194f, 0.488f),
             Pose.WALK2 to Box(-0.195f, -0.423f, 0.251f, 0.490f),
-            Pose.WAVE to Box(-0.190f, -0.446f, 0.286f, 0.483f),
+            Pose.WAVE to Box(-0.189f, -0.446f, 0.286f, 0.483f),
             Pose.HAPPY to Box(-0.262f, -0.445f, 0.230f, 0.495f),
             Pose.SIT to Box(-0.218f, -0.390f, 0.185f, 0.453f),
             Pose.SLEEP to Box(-0.245f, -0.345f, 0.245f, 0.346f),

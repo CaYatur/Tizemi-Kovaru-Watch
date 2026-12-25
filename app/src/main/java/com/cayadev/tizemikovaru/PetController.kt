@@ -2093,6 +2093,7 @@ class PetController(val density: Float) {
         val way = hypot(x - at[0], y - at[1]) / petSize
         at[0] = x; at[1] = y
         if (way < 0.5f) f.walked = (f.walked + way) % 1000f
+        f.x = x / petSize; f.y = y / petSize
         f.pace = walkSpeed() / petSize
     }
     private val lastPlace = HashMap<Hero, FloatArray>()

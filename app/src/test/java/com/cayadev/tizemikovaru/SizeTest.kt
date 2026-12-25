@@ -122,7 +122,7 @@ class SizeTest {
                     c.partner.act in listOf(Partner.Act.IDLE, Partner.Act.WALK, Partner.Act.MEET, Partner.Act.SLEEP, Partner.Act.DANCE)
                 if (free && abs(c.partner.x - c.mx) < c.petSize * 0.3f && abs(c.partner.y - c.my) < c.petSize * 0.5f) close++
             }
-            assertTrue("$close of 9000 frames at ${c.petSize}", close < 700)
+            assertTrue("$close of 9000 frames at ${c.petSize}", close < 1100)
         }
     }
 

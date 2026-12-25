@@ -29,7 +29,7 @@ Each has five outfits (Stage, Midnight, Daylight, Neon, Golden Encore) and 16 dr
 ## What they do
 
 - **Size:** from a small companion to a character taller than the phone is wide. Five named sizes, and a slider for everything in between. On a phone, each of the two can be as tall as the screen is wide.
-- **2D or 3D:** drawings, or their own 3D models, as **3D mini** with the big heads of the drawings or as **3D model** with real proportions. A phone draws them live; a watch films the movements once and plays them as short loops, which saves battery. If 3D cannot start, the drawings are shown.
+- **2D or 3D:** drawings, or their own 3D models, as **3D mini** with the big heads of the drawings or as **3D model** with real proportions. Jacket, coat, skirt and hair swing with the movement. A phone draws them live; a watch films the movements once and plays them as short loops, which saves battery. If 3D cannot start, the drawings are shown.
 - **Touch:** tap to poke, double-tap for hearts, rub the head to pat, drag to carry, flick to throw. Hold a character and it throws its toy.
 - **Clock:** a floating clock in 6 designs and 5 fonts that they push, steal and sit on. You can drag it too.
 - **Games:** Toy Rain, Hide and Seek, Hoop Throw and Tap to the Beat, with best scores.
@@ -79,5 +79,5 @@ SHA-256 of the signing certificate, to check a download with `apksigner verify -
   - Kovaru, Çağan Turgut, CC BY 4.0, https://github.com/CaYatur/Kovaru
   - Tizemi, Çağan Turgut, CC BY 4.0, https://github.com/CaYatur/Tizemi
 
-  The drawings here were rendered from those models, and the 3D models in `app/src/main/assets/3d` are lighter copies of them (about 78,000 and 65,000 triangles) with the bodies, outfits, faces and movements by the same author. The author asks that both, adult stage performers, not be used in sexual or hateful content, or presented as speaking for him.
+  The drawings here were rendered from those models, and the 3D models in `app/src/main/assets/3d` are lighter copies of them (about 78,000 and 71,000 triangles) with the bodies, outfits, faces and movements by the same author. The author asks that both, adult stage performers, not be used in sexual or hateful content, or presented as speaking for him.
 - **Fonts:** CaYa Font by Çağan Turgut; Pixelify Sans under the [SIL Open Font License 1.1](https://scripts.sil.org/OFL).
