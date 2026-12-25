@@ -63,7 +63,13 @@ JDK 17 ve Android SDK 34 gerekir. `.github/scripts/smoke-test.sh` APK'yı sanal 
 
 ### Sürüm hazırlama
 
-[Release](../../actions/workflows/release.yml), `app/build.gradle.kts` içindeki sürümü derler, test eder, imzalar ve notlarını `docs/releases` klasöründen alan bir taslak hazırlar. Dört depo gizli değeri gerekir: `SIGNING_KEYSTORE_BASE64`, `SIGNING_STORE_PASSWORD`, `SIGNING_KEY_ALIAS`, `SIGNING_KEY_PASSWORD`. Bunlar yoksa taslakta APK olmaz.
+[Release](../../actions/workflows/release.yml), `app/build.gradle.kts` içindeki sürümü derler, test eder, imzalar ve notlarını `docs/releases` klasöründen alan bir taslak hazırlar. Dört depo gizli değeri gerekir: `SIGNING_KEYSTORE_BASE64`, `SIGNING_STORE_PASSWORD`, `SIGNING_KEY_ALIAS`, `SIGNING_KEY_PASSWORD`. Bunlar yoksa taslakta APK olmaz. APK öncekilerden farklı bir anahtarla imzalanırsa da durur.
+
+İmza sertifikasının SHA-256 özeti; indirdiğin dosyayı `apksigner verify --print-certs` ile karşılaştırabilirsin:
+
+```
+8ac2e3ff7d0bd6a46bb6d8202f93df7ad222209a420513dcdd10b355de642e61
+```
 
 ## Emeği geçenler ve lisanslar
 

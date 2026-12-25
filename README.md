@@ -63,7 +63,13 @@ JDK 17 and Android SDK 34 are needed. The emulator check in `.github/scripts/smo
 
 ### Releases
 
-[Release](../../actions/workflows/release.yml) builds, tests and signs the version in `app/build.gradle.kts` and prepares a draft with the notes from `docs/releases`. It needs four repository secrets: `SIGNING_KEYSTORE_BASE64`, `SIGNING_STORE_PASSWORD`, `SIGNING_KEY_ALIAS` and `SIGNING_KEY_PASSWORD`. Without them the draft has no APK.
+[Release](../../actions/workflows/release.yml) builds, tests and signs the version in `app/build.gradle.kts` and prepares a draft with the notes from `docs/releases`. It needs four repository secrets: `SIGNING_KEYSTORE_BASE64`, `SIGNING_STORE_PASSWORD`, `SIGNING_KEY_ALIAS` and `SIGNING_KEY_PASSWORD`. Without them the draft has no APK. It also stops if the APK is signed with another key than before.
+
+SHA-256 of the signing certificate, to check a download with `apksigner verify --print-certs`:
+
+```
+8ac2e3ff7d0bd6a46bb6d8202f93df7ad222209a420513dcdd10b355de642e61
+```
 
 ## Credits and licences
 
