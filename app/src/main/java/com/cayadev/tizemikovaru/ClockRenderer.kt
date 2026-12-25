@@ -302,6 +302,7 @@ class ClockRenderer(private val assets: AssetManager, private val density: Float
         canvas.drawRoundRect(rect, rad, rad, fill)
         // border from the accent to the second colour
         stroke.strokeWidth = dp(1.8f)
+        stroke.color = acc // opaque: the gradient takes its transparency from here
         stroke.shader = LinearGradient(rect.left, rect.top, rect.right, rect.bottom, acc, accDot, Shader.TileMode.CLAMP)
         canvas.drawRoundRect(rect, rad, rad, stroke)
         stroke.shader = null
