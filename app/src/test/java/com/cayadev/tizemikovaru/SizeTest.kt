@@ -212,14 +212,16 @@ class SizeTest {
 
     @Test fun `the clock leaves the face of a character that fills the screen`() {
         for (c in listOf(watch(false, null, 75), phone(false, null, 150))) {
-            var covered = 0
+            // in passing is fine, standing there is not
+            var covered = 0; var longest = 0
             repeat(3_000) {
                 c.update(0.033f)
                 val calm = c.state == PetState.IDLE || c.state == PetState.WALK
                 if (it > 60 && calm && abs(c.clockX - c.mx) < c.petSize * 0.3f &&
-                    c.clockY > c.my - c.petSize * 0.4f && c.clockY + c.clockH * 0.4f < c.my) covered++
+                    c.clockY > c.my - c.petSize * 0.4f && c.clockY + c.clockH * 0.4f < c.my) longest = maxOf(longest, ++covered)
+                else covered = 0
             }
-            assertTrue("$covered frames", covered < 150)
+            assertTrue("$longest frames in a row", longest < 75)
         }
         // a small one simply walks around it
         val c = watch(false)
