@@ -1,0 +1,8 @@
+      1   454   767 W InputManager-JNI: Input channel object '22ec590 TizemiKovaru overlay toy (client)' was disposed without first being removed with the input manager!
+      1   454   767 W InputManager-JNI: Input channel object '27f7f78 TizemiKovaru overlay partner touch (client)' was disposed without first being removed with the input manager!
+      1   454   767 W InputManager-JNI: Input channel object '70e8cf4 TizemiKovaru overlay clock (client)' was disposed without first being removed with the input manager!
+      1   454   767 W InputManager-JNI: Input channel object 'c018460 TizemiKovaru overlay partner (client)' was disposed without first being removed with the input manager!
+      1   454   767 W InputManager-JNI: Input channel object 'd227448 TizemiKovaru overlay effects (client)' was disposed without first being removed with the input manager!
+      1   454   767 W InputManager-JNI: Input channel object 'd6a868c TizemiKovaru overlay pet (client)' was disposed without first being removed with the input manager!
+      1   454   767 W InputManager-JNI: Input channel object 'de91b24 TizemiKovaru overlay pet touch (client)' was disposed without first being removed with the input manager!
+      1   454   767 W InputManager-JNI: Input channel object 'e2aabc TizemiKovaru overlay bubble (client)' was disposed without first being removed with the input manager!

@@ -1,0 +1,15 @@
+     Enabled services:{{com.cayadev.tizemikovaru/com.cayadev.tizemikovaru.PetAccessibilityService}}
+     Binding services:{}
+     Crashed services:{}
+     Client list info:{
+          Client list callbacks: 6
+          Client list killed: false
+          Client list broadcasts count: -1
+          Registered clients:{
+[com.google.android.apps.messaging][com.google.android.wearable.sysui][com.google.android.wearable.app][com.google.android.inputmethod.latin][com.google.android.wearable.watchface.rwf][com.cayadev.tizemikovaru]}]
+Global client list info:{
+    Client list callbacks: 3
+    Client list killed: false
+    Client list broadcasts count: -1
+    Registered clients:{
+[com.google.android.apps.wearable.systemui][com.android.dynsystem, com.google.wear.services, com.android.localtransport, com.google.android.clockwork.modes, android, com.android.inputdevices, com.android.emulator.multidisplay, com.android.server.telecom, com.android.providers.settings, com.android.location.fused, com.android.keychain, com.google.android.apps.wearable.settings][com.google.android.wearable.setupwizard]

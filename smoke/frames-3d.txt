@@ -1,0 +1,4 @@
+Total frames rendered: 810
+50th percentile: 15ms
+90th percentile: 16ms
+95th percentile: 16ms
