@@ -45,7 +45,7 @@ class PetController(val density: Float) {
         fun onHaptic(kind: Int) {}
         /** Friendship XP earned; the host persists it. */
         fun onFriendship(delta: Int) {}
-        /** Remember the last :39 celebration hour key across restarts. */
+        /** Remember the last twin time celebration across restarts. */
         fun onTwinTime(hourKey: Long) {}
         /** Duo mode: [winner] got the toy first; the host counts. Returns the score as "Tizemi 3 : 2 Kovaru". */
         fun onRaceWon(winner: Hero): String = ""
@@ -203,7 +203,7 @@ class PetController(val density: Float) {
         host?.requestFrame()
     }
 
-    /** Replaceable so tests do not depend on the time of day (night sleep, :39, full hours, special days). */
+    /** Replaceable so tests do not depend on the time of day (night sleep, twin times, full hours, special days). */
     internal var wallClock: () -> Calendar = { Calendar.getInstance() }
 
     // ---- settings / environment
@@ -262,7 +262,7 @@ class PetController(val density: Float) {
     // clock size
     var clockSizePref = Prefs.CLOCK_SIZE_MEDIUM; private set
 
-    // day / night + :39
+    // day, night, twin times
     private var clockCheckTimer = 0f
     var lastTwinTimeKey = -1L
     private var lowBatterySpoken = false
@@ -313,10 +313,10 @@ class PetController(val density: Float) {
 
     private fun applySizeInternal() {
         val frac = when (sizePref) {
-            Prefs.SIZE_SMALL -> 0.22f
-            Prefs.SIZE_LARGE -> 0.35f
-            Prefs.SIZE_GIANT -> 0.46f
-            else -> 0.285f
+            Prefs.SIZE_SMALL -> 0.255f
+            Prefs.SIZE_LARGE -> 0.40f
+            Prefs.SIZE_GIANT -> 0.50f
+            else -> 0.33f
         } * (if (partner.enabled && roundScreen) 0.88f else 1f) // two of them need a little more room on a watch
         petSize = min(screenW, screenH) * frac
         if (!roundScreen) {
@@ -324,10 +324,10 @@ class PetController(val density: Float) {
             // screens, not gigantic on tablets or unfolded foldables).
             val lo: Float; val hi: Float
             when (sizePref) {
-                Prefs.SIZE_SMALL -> { lo = 60f; hi = 104f }
-                Prefs.SIZE_LARGE -> { lo = 92f; hi = 160f }
-                Prefs.SIZE_GIANT -> { lo = 116f; hi = 210f }
-                else -> { lo = 76f; hi = 132f }
+                Prefs.SIZE_SMALL -> { lo = 69f; hi = 120f }
+                Prefs.SIZE_LARGE -> { lo = 106f; hi = 184f }
+                Prefs.SIZE_GIANT -> { lo = 132f; hi = 236f }
+                else -> { lo = 88f; hi = 152f }
             }
             petSize = petSize.coerceIn(dp(lo), dp(hi))
         }
@@ -906,7 +906,7 @@ class PetController(val density: Float) {
         if (score.isNotEmpty()) extras.showBanner(score, 2.6f)
     }
 
-    // ---------------------------------------------------------------- day / night / :39
+    // ---------------------------------------------------------------- day, night, twin times
 
     /** Called by the service when the screen wakes (or the service connects while awake). */
     fun onWake(lastMorningDay: Int): Int {
@@ -3289,8 +3289,8 @@ class PetController(val density: Float) {
         for (side in intArrayOf(-1, 1)) {
             for (inner in 0..1) {
                 val k = if (inner == 0) 1f else 0.55f
-                val cxE = side * s * 0.105f
-                val cyE = s * 0.045f
+                val cxE = side * s * 0.098f
+                val cyE = s * 0.072f
                 fxPath.reset()
                 fxPath.moveTo(cxE - side * s * 0.052f * k, cyE - s * 0.012f)
                 fxPath.lineTo(cxE + side * s * 0.036f * k, cyE - s * 0.105f * k)
