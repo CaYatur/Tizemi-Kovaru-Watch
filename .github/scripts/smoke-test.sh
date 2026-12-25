@@ -225,7 +225,7 @@ done
 scene() {
   local name=$1; shift
   { echo "<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map>"
-    for kv in "$@"; do case "$kv" in int:*) kv=${kv#int:}; echo "<int name=\"${kv%%=*}\" value=\"${kv#*=}\" />"; continue;; esac; echo "<string name=\"${kv%%=*}\">${kv#*=}</string>"; done
+    for kv in "$@"; do case "$kv" in bool:*) kv=${kv#bool:}; echo "<boolean name=\"${kv%%=*}\" value=\"${kv#*=}\" />"; continue;; int:*) kv=${kv#int:}; echo "<int name=\"${kv%%=*}\" value=\"${kv#*=}\" />"; continue;; esac; echo "<string name=\"${kv%%=*}\">${kv#*=}</string>"; done
     echo '<boolean name="speech_bubbles_enabled" value="true" /></map>'; } > scene.xml
   # off first: the system would restart the service with the old settings before the new ones are there
   adb shell settings delete secure enabled_accessibility_services >/dev/null; sleep 1
@@ -311,6 +311,11 @@ sleep 15; shot scene-3d-model-3
 adb shell dumpsys gfxinfo $PKG reset >/dev/null; sleep 10
 adb shell dumpsys gfxinfo $PKG | grep -E "Total frames|percentile" | head -4 | tee "$OUT/frames-3d.txt"
 adb shell dumpsys meminfo $PKG | grep -E "TOTAL PSS" | tee "$OUT/memory-3d.txt"
+if [ "$KIND" = watch ]; then
+  scene 3d-jacket character=tizemi body=3d_model int:pet_percent=75 effect_mode=off bool:show_clock=false
+  sleep 40; settings; find_tap "Dance"; sleep 1; home; sleep 1
+  adb emu screenrecord start --time-limit 20 "$PWD/$OUT/jacket.webm"; sleep 24; adb emu screenrecord stop; sleep 3; shot 3d-jacket; ls -la "$OUT/jacket.webm"
+fi
 scene 3d-big character=kovaru body=3d_model int:pet_percent=$SOLO effect_mode=crown
 sleep 15; shot scene-3d-big-3
 toggle HIDE
