@@ -46,7 +46,7 @@ Kısa yollar: saatte kutucuk veya uygulama listesindeki "T & K Aç/Kapat", telef
 Wear OS 3 veya üstü (API 30) ya da Android 11 veya üstü gerekir.
 
 1. APK'yı [Releases](../../releases) sayfasından al veya kendin derle (aşağıda).
-2. Telefonda dosyayı aç. Saat için: `adb install -r Tizemi-Kovaru-1.1.0.apk`. Bundan önce saatin Geliştirici seçeneklerinden Kablosuz hata ayıklamayı aç, sonra `adb pair` ve `adb connect` ile bağlan.
+2. Telefonda dosyayı aç. Saat için: `adb install -r Tizemi-Kovaru-1.1.1.apk`. Bundan önce saatin Geliştirici seçeneklerinden Kablosuz hata ayıklamayı aç, sonra `adb pair` ve `adb connect` ile bağlan.
 3. Uygulamayı aç ve Erişilebilirlik altından **Tizemi & Kovaru Katmanı**nı aç.
 
 Yayınlanan sürümler aynı anahtarla imzalanır, yenisi eskisinin üzerine kurulur. Kendi derlediğin APK'nın ve 1.0.0 deneme sürümünün imzası farklıdır; önce onu kaldır.

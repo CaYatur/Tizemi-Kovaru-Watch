@@ -46,7 +46,7 @@ Quick ways: the watch tile or the "T & K On/Off" entry in the watch's app list, 
 Needs Wear OS 3 or newer (API 30), or Android 11 or newer.
 
 1. Get the APK from [Releases](../../releases), or build it (below).
-2. On a phone, open the file. For a watch: `adb install -r Tizemi-Kovaru-1.1.0.apk`. Before that, turn on Wireless debugging in the watch's Developer options and connect with `adb pair` and `adb connect`.
+2. On a phone, open the file. For a watch: `adb install -r Tizemi-Kovaru-1.1.1.apk`. Before that, turn on Wireless debugging in the watch's Developer options and connect with `adb pair` and `adb connect`.
 3. Open the app and turn on **Tizemi & Kovaru Overlay** under Accessibility.
 
 Releases are signed with one key, so a newer one installs over an older one. A build of your own, or the test version 1.0.0, has another signature: uninstall it first.

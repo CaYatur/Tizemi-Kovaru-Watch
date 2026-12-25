@@ -11,8 +11,8 @@ android {
         applicationId = "com.cayadev.tizemikovaru"
         minSdk = 30
         targetSdk = 34
-        versionCode = 2
-        versionName = "1.1.0"
+        versionCode = 3
+        versionName = "1.1.1"
     }
 
     // The release key is never in the repository: the release workflow gets it from the repository secrets.
