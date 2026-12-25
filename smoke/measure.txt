@@ -1,0 +1,55 @@
+== 2d
+Total frames rendered: 724
+Janky frames: 451 (62.29%)
+50th percentile: 13ms
+90th percentile: 16ms
+95th percentile: 16ms
+           Java Heap:    10544                          34156
+         Native Heap:    32892                          35800
+            Graphics:        0                              0
+           TOTAL PSS:    60232            TOTAL RSS:   165072      TOTAL SWAP (KB):        0
+ 3730 u0_a88       20   0  12G 146M  81M S 28.0   7.4   0:05.22 com.cayadev.tizemikovaru
+== mini
+Total frames rendered: 656
+Janky frames: 364 (55.49%)
+50th percentile: 14ms
+90th percentile: 48ms
+95th percentile: 77ms
+           Java Heap:    28048                          51708
+         Native Heap:    38136                          40960
+            Graphics:        0                              0
+           TOTAL PSS:    83898            TOTAL RSS:   189652      TOTAL SWAP (KB):        0
+ 3905 u0_a88       20   0  12G 164M  82M S 16.0   8.3   0:12.88 com.cayadev.tizemikovaru
+== model
+Total frames rendered: 555
+Janky frames: 424 (76.40%)
+50th percentile: 15ms
+90th percentile: 53ms
+95th percentile: 69ms
+           Java Heap:    22216                          45880
+         Native Heap:    37392                          40224
+            Graphics:        0                              0
+           TOTAL PSS:    77353            TOTAL RSS:   183056      TOTAL SWAP (KB):        0
+ 4053 u0_a88       20   0  12G 160M  81M S 16.0   8.1   0:11.52 com.cayadev.tizemikovaru
+== big-mini
+Total frames rendered: 267
+Janky frames: 231 (86.52%)
+50th percentile: 16ms
+90th percentile: 48ms
+95th percentile: 81ms
+           Java Heap:     7820                          31480
+         Native Heap:    38096                          41032
+            Graphics:        0                              0
+           TOTAL PSS:    63440            TOTAL RSS:   169144      TOTAL SWAP (KB):        0
+ 4195 u0_a88       20   0  12G 163M  82M S 26.9   8.2   0:10.10 com.cayadev.tizemikovaru
+== big-model
+Total frames rendered: 379
+Janky frames: 271 (71.50%)
+50th percentile: 24ms
+90th percentile: 53ms
+95th percentile: 89ms
+           Java Heap:     9088                          32748
+         Native Heap:    42124                          45012
+            Graphics:        0                              0
+           TOTAL PSS:    68939            TOTAL RSS:   174648      TOTAL SWAP (KB):        0
+ 4327 u0_a88       20   0  12G 166M  82M S 25.9   8.4   0:11.03 com.cayadev.tizemikovaru
