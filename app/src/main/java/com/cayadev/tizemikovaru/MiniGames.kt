@@ -350,6 +350,7 @@ class BeatTap(private val nowSeconds: () -> Double) : MiniGame(BEAT) {
     private var nextBeatHit = false
     private var startedAt = 0.0
     private var lastSeen = 0.0
+    private var seen = false
     private var pending = 0
 
     override fun start(w: GameWorld) {
@@ -362,7 +363,7 @@ class BeatTap(private val nowSeconds: () -> Double) : MiniGame(BEAT) {
         judgeAge = 9f
         pending = 0
         startedAt = nowSeconds()
-        lastSeen = startedAt
+        seen = false
     }
 
     /** 0 right after a beat .. 1 on the beat. */
@@ -425,6 +426,8 @@ class BeatTap(private val nowSeconds: () -> Double) : MiniGame(BEAT) {
     override fun update(dt: Float, w: GameWorld): Int {
         val now = nowSeconds()
         judgeAge += dt
+        // the game is chosen in the settings: it begins when the character is back on screen
+        if (!seen) { seen = true; startedAt = now; lastSeen = now }
         // the animation was paused (another app, settings): the song has moved on, so stop here
         if (now - lastSeen > 1.5) { stop(); return 0 }
         lastSeen = now

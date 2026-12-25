@@ -77,6 +77,8 @@ find_tap() {
   done
   fail "no element called $1 after scrolling"
 }
+# the emulators are slow: gives a window up to 20 s to appear
+wait_visible() { local i; for i in 1 2 3 4 5 6 7 8 9 10; do [ "$(visible "$1")" = yes ] && break; sleep 2; done; sleep 1; }
 alive() { adb shell pidof $PKG >/dev/null && echo yes || echo no; }
 toggle() { adb shell am start -n $PKG/.ToggleActivity -a "$PKG.action.$1" >/dev/null; sleep 4; }
 # HOME on a watch jumps between the watch face and the app list, so make sure to end on the watch face
@@ -96,6 +98,7 @@ adb shell settings put secure enabled_accessibility_services $SVC
 adb shell settings put secure accessibility_enabled 1
 sleep 6
 home
+wait_visible pet
 shot 01-on
 check "both characters are on screen" "yes yes" "$(visible pet) $(visible partner)"
 check "the characters show after the service is enabled" yes "$(bool "$(shown)")"
@@ -164,8 +167,9 @@ fi
 for game in "Toy Rain" "Hide and Seek" "Hoop Throw" "Tap to the Beat"; do
   adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 3
   find_tap "Games"; sleep 2
-  find_tap "$game"; sleep 1
-  home
+  find_tap "$game"
+  # the settings close by themselves; HOME would open the app list on a watch and end the game
+  wait_visible effects
   check "$game is on screen" yes "$(visible effects)"
   shot "game-$(echo "$game" | tr ' ' '-')"
 done

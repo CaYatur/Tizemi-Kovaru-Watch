@@ -128,6 +128,17 @@ class MiniGamesTest {
         fun tap() = g.touch(w, 0f, 0f)
     }
 
+    @Test fun `the beat game waits until the character is on screen and ends when it is interrupted`() {
+        val p = Player()
+        p.g.start(p.w)
+        p.now += 6.0 // the settings screen needs a moment to close
+        p.wait(1.0)
+        assertTrue(p.g.active)
+        p.now += 6.0 // another app was opened in the middle of the song
+        p.g.update(0.033f, p.w)
+        assertFalse(p.g.active)
+    }
+
     @Test fun `learns the tempo and rewards staying on it`() {
         val p = Player()
         p.g.start(p.w)
