@@ -73,7 +73,7 @@ class Stage3D(private val context: Context, private val onPicture: () -> Unit, p
         var canvas: Canvas3D? = null
         var last = 0L
     }
-    private var filming: Canvas3D? = null
+    private val filming = HashSet<Canvas3D>()
     private val slots = EnumMap<Hero, Slot>(Hero::class.java)
 
     /** A surface whose pictures can be drawn by a view, with a smooth-edged buffer in front of it. */
@@ -193,7 +193,7 @@ class Stage3D(private val context: Context, private val onPicture: () -> Unit, p
         fun start() {
             prepareBody(s)
             s.actor!!.blinks = false
-            s.canvas = Canvas3D(side) { developed(it) }.also { filming = it }
+            s.canvas = Canvas3D(side) { developed(it) }.also { filming.add(it) }
             shoot()
         }
 
@@ -208,9 +208,10 @@ class Stage3D(private val context: Context, private val onPicture: () -> Unit, p
             val h = s.actor!!.head
             film.add(clips[clip], cut(hardware.copy(Bitmap.Config.ARGB_8888, false), h))
             if (++index == clips[clip].frames) { index = 0; clip++ }
-            if (clip < clips.size) gl.post { guarded("film") { shoot() } }
+            // a short pause leaves the graphics chip to the rest of the watch
+            if (clip < clips.size) gl.postDelayed({ guarded("film") { shoot() } }, 12L)
             else {
-                s.canvas?.free(); s.body?.free(); filming = null
+                s.canvas?.let { filming.remove(it); it.free() }; s.body?.free()
                 main.post { if (!closed) done(film) }
             }
         }
@@ -240,7 +241,7 @@ class Stage3D(private val context: Context, private val onPicture: () -> Unit, p
         val all = slots.values.toList()
         gl.removeCallbacksAndMessages(null)
         gl.post {
-            try { all.forEach { it.canvas?.free() }; filming?.free(); filming = null } catch (e: Exception) { Log.w(TAG, "3D end", e) }
+            try { all.forEach { it.canvas?.free() }; filming.forEach { it.free() }; filming.clear() } catch (e: Exception) { Log.w(TAG, "3D end", e) }
             end()
             thread.quit()
         }
@@ -323,7 +324,7 @@ class Stage3D(private val context: Context, private val onPicture: () -> Unit, p
         val ms = (System.nanoTime() - start) / 1e6f
         drawMs = if (pictures == 0) ms else drawMs + (ms - drawMs) * 0.1f
         pictures++
-        if (pictures == 60 || pictures % 3000 == 0) Log.i(TAG, "3D: $pictures pictures, %.1f ms each, $side px, $chip".format(drawMs))
+        if (pictures == 30 || pictures % 3000 == 0) Log.i(TAG, "3D: $pictures pictures, %.1f ms each, $side px, $chip".format(drawMs))
     }
 
     private fun end() {

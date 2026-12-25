@@ -1,5 +1,17 @@
 package com.cayadev.tizemikovaru
 
+import android.content.Context
+import android.graphics.Bitmap
+import android.util.Log
+import java.io.BufferedInputStream
+import java.io.BufferedOutputStream
+import java.io.DataInputStream
+import java.io.DataOutputStream
+import java.io.File
+import java.nio.ByteBuffer
+import java.util.zip.Deflater
+import java.util.zip.DeflaterOutputStream
+import java.util.zip.InflaterInputStream
 import kotlin.math.PI
 import kotlin.math.cos
 
@@ -70,7 +82,70 @@ class Film3D(val hero: Hero, val outfit: String, val small: Boolean) {
 
     private fun at(c: Clip, part: Float): Shot3D? = pictures[c]?.let { it[(part * it.size).toInt().coerceIn(0, it.size - 1)] }
 
+    // ---------------------------------------------------------------- kept between starts
+
+    /** Writes the film into the cache, so that the next start needs no 3D at all. Slow: call it in the background. */
+    fun save(context: Context, side: Int) {
+        val file = file(context, hero, outfit, small, side)
+        val part = File(file.path + ".part")
+        try {
+            file.parentFile?.mkdirs()
+            DataOutputStream(BufferedOutputStream(DeflaterOutputStream(part.outputStream(), Deflater(Deflater.BEST_SPEED)), 1 shl 16)).use { o ->
+                o.writeInt(pictures.values.sumOf { it.size })
+                for ((c, list) in pictures) for (p in list) {
+                    o.writeInt(c.ordinal); o.writeInt(p.bitmap.width); o.writeInt(p.bitmap.height)
+                    for (v in floatArrayOf(p.l, p.t, p.r, p.b, p.headX, p.headY, p.headTilt)) o.writeFloat(v)
+                    val px = ByteBuffer.allocate(p.bitmap.width * p.bitmap.height * 4)
+                    p.bitmap.copyPixelsToBuffer(px)
+                    o.write(px.array())
+                }
+            }
+            if (!part.renameTo(file)) part.delete()
+            // films of older versions and rarely used outfits go
+            file.parentFile?.listFiles()?.sortedByDescending { it.lastModified() }?.forEachIndexed { i, f ->
+                if (i >= MOST_FILES || !f.name.endsWith(stamp(context))) f.delete()
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "3D film not kept", e)
+            part.delete()
+        }
+    }
+
     companion object {
+        private const val TAG = "TizemiKovaru"
+        private const val MOST_FILES = 8
+
+        private fun stamp(context: Context) = "_" + context.packageManager.getPackageInfo(context.packageName, 0).lastUpdateTime + ".film"
+        private fun file(context: Context, hero: Hero, outfit: String, small: Boolean, side: Int) =
+            File(File(context.cacheDir, "3d"), "${hero.id}_${outfit}_${if (small) "mini" else "model"}_$side" + stamp(context))
+
+        /** A film from an earlier start, or null. */
+        fun load(context: Context, hero: Hero, outfit: String, small: Boolean, side: Int): Film3D? {
+            val file = file(context, hero, outfit, small, side)
+            if (!file.exists()) return null
+            return try {
+                val film = Film3D(hero, outfit, small)
+                DataInputStream(BufferedInputStream(InflaterInputStream(file.inputStream()), 1 shl 16)).use { i ->
+                    repeat(i.readInt()) {
+                        val clip = Clip.values()[i.readInt()]
+                        val w = i.readInt(); val h = i.readInt()
+                        val f = FloatArray(7) { i.readFloat() }
+                        val px = ByteArray(w * h * 4)
+                        i.readFully(px)
+                        val b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+                        b.copyPixelsFromBuffer(ByteBuffer.wrap(px))
+                        film.add(clip, Shot3D(b, f[0], f[1], f[2], f[3], f[4], f[5], f[6], small, false))
+                    }
+                }
+                file.setLastModified(System.currentTimeMillis())
+                film
+            } catch (e: Exception) {
+                Log.w(TAG, "3D film unreadable", e)
+                file.delete()
+                null
+            }
+        }
+
         private val DIRECTIONAL = setOf(Pose.WALK1, Pose.WALK2, Pose.PUSH, Pose.GRAB, Pose.FLUNG)
         private val BY_POSE = Clip.values().associateBy { it.pose }
     }
