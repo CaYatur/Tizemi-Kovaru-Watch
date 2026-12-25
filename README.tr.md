@@ -16,6 +16,8 @@ Taşı, fırlat, başını okşa, oyuncak için yarıştır, müziğinle dans et
 | :---: | :---: | :---: | :---: |
 | <img src="docs/watch-duo.png" alt="Kadranda iki karakter" width="200"> | <img src="docs/watch-kovaru.png" alt="Kulaklıklı Kovaru" width="200"> | <img src="docs/settings-tizemi.png" alt="Tizemi renklerinde ayarlar" width="200"> | <img src="docs/settings-kovaru.png" alt="Kovaru renklerinde ayarlar" width="200"> |
 
+<p align="center"><img src="docs/phone.webp" alt="Telefonda: ikisi büyük boyda, %150 Kovaru, Altın Encore kıyafeti ve boyut çubuğu" width="820"></p>
+
 ## Karakterler
 
 - **Tizemi** hızlı ve hareketli. Sahne mikrofonunu atar, aksesuar olarak kulaklığına kedi kulağı takar.

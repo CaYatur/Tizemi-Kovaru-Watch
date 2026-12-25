@@ -16,6 +16,8 @@ Carry them, throw them, pat them, let them race for a toy, and watch them dance 
 | :---: | :---: | :---: | :---: |
 | <img src="docs/watch-duo.png" alt="Both characters on a watch face" width="200"> | <img src="docs/watch-kovaru.png" alt="Kovaru with headphones" width="200"> | <img src="docs/settings-tizemi.png" alt="Settings in Tizemi's colours" width="200"> | <img src="docs/settings-kovaru.png" alt="Settings in Kovaru's colours" width="200"> |
 
+<p align="center"><img src="docs/phone.webp" alt="On a phone: both at a large size, Kovaru at 150%, the Golden Encore outfit and the size slider" width="820"></p>
+
 ## Characters
 
 - **Tizemi** is quick and lively. She throws a stage microphone and wears cat ears on her headphones as an accessory.
