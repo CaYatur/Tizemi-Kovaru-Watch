@@ -70,10 +70,10 @@ tap() {
 # scrolls down until the text is on screen, then taps it
 find_tap() {
   local i
-  for i in 1 2 3 4 5 6 7 8 9 10; do
+  for i in $(seq 1 22); do
     adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
     if adb shell cat /sdcard/ui.xml | grep -q "text=\"$1"; then sleep 1; tap "$1"; return; fi
-    adb shell input swipe $((W / 2)) $((H * 7 / 10)) $((W / 2)) $((H * 45 / 100)) 500; sleep 2
+    adb shell input swipe $((W / 2)) $((H * 7 / 10)) $((W / 2)) $((H * 40 / 100)) 500; sleep 1
   done
   fail "no element called $1 after scrolling"
 }
@@ -99,7 +99,22 @@ pref() { adb shell run-as $PKG cat shared_prefs/stage_prefs.xml | grep -o "name=
 # the emulators are slow: gives a window up to 20 s to appear
 wait_visible() { local i; for i in 1 2 3 4 5 6 7 8 9 10; do [ "$(visible "$1")" = yes ] && break; sleep 2; done; sleep 1; }
 alive() { adb shell pidof $PKG >/dev/null && echo yes || echo no; }
-toggle() { adb shell am start -n $PKG/.ToggleActivity -a "$PKG.action.$1" >/dev/null; sleep 4; }
+# switches like a shortcut does and waits until the app has counted the switch; the emulators can be slow
+toggle() {
+  local before i; before=$(pref pet_enabled_seq)
+  adb shell am start -n $PKG/.ToggleActivity -a "$PKG.action.$1" >/dev/null
+  for i in 1 2 3 4 5 6 7 8; do sleep 2; [ "$(pref pet_enabled_seq)" != "$before" ] && break; done
+  sleep 3
+}
+# opens the settings and waits until they are really on screen
+settings() {
+  local i
+  adb shell am start -n $PKG/.MainActivity >/dev/null
+  for i in 1 2 3 4 5 6 7 8; do
+    sleep 2; adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    adb shell cat /sdcard/ui.xml | grep -q "text=\"Tizemi &amp; Kovaru" && return
+  done
+}
 # HOME on a watch jumps between the watch face and the app list, so make sure to end on the watch face
 home() {
   adb shell input keyevent KEYCODE_HOME; sleep 4
@@ -151,7 +166,7 @@ for _ in 1 2 3 4 5 6; do toggle TOGGLE; done
 home
 check "six quick toggles end where they started" yes "$(bool "$(shown)")"
 
-adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 4
+settings
 shot 04-settings
 texts settings-top
 adb shell cmd locale set-app-locales $PKG --locales tr-TR 2>/dev/null; sleep 4
@@ -184,7 +199,7 @@ fi
 
 # play from the settings screen like a user does
 for game in "Toy Rain" "Hide and Seek" "Hoop Throw" "Tap to the Beat"; do
-  adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 3
+  settings
   find_tap "Games"; sleep 2
   find_tap "$game"
   # the settings close by themselves; HOME would open the app list on a watch and end the game
@@ -192,11 +207,10 @@ for game in "Toy Rain" "Hide and Seek" "Hoop Throw" "Tap to the Beat"; do
   check "$game is on screen" yes "$(visible effects)"
   shot "game-$(echo "$game" | tr ' ' '-')"
 done
-adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 3
+settings
 adb shell input keyevent KEYCODE_BACK; sleep 2
 
 # choose characters and an outfit like a user does; the clock and the screen take over their colours
-settings() { adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 3; }
 for who in Kovaru Tizemi Both; do
   settings
   find_tap "$who\""; sleep 3 # the quote ends the match: the title starts with a name too
@@ -267,7 +281,7 @@ adb shell dumpsys meminfo $PKG | grep -E "TOTAL PSS|Graphics:|Native Heap:|Java 
 adb shell top -b -n 1 -d 5 | grep "$PKG" | head -2
 settings; find_tap "Games"; sleep 2; find_tap "Toy Rain"; wait_visible effects; sleep 3; shot big-game
 check "a game makes them smaller" yes "$(bool $(( $(wide pet) < short * 65 / 100 ? 1 : 0)))"
-adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 3
+settings
 adb shell input keyevent KEYCODE_BACK; sleep 2
 if [ "$KIND" = phone ]; then
   scene big-turned character=duo int:pet_percent=$DUO

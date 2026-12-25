@@ -1343,6 +1343,22 @@ class PetController(val density: Float) {
 
     private fun walkSpeed() = dp(55f) * scale * hero.pace * (if (lowBattery()) 0.7f else 1f)
 
+    /**
+     * A character that fills most of the screen cannot step out from behind the clock, so the clock slides
+     * down until the face is free.
+     */
+    private fun clearFace(dt: Float) {
+        if (!clockEnabled || clockUserDragging || cvx != 0f || cvy != 0f || busyWithUser()) return
+        if (state == PetState.STEAL_CLOCK || state == PetState.PUSH_CLOCK || state == PetState.SIT_ON_CLOCK) return
+        if (petSize < (if (roundScreen) screenH else screenH - insetTop - insetBottom) * 0.5f) return
+        val chin = my + petSize * 0.02f
+        if (abs(clockX - mx) > petSize * 0.30f + clockHalfW() || clockY - clockHalfH() > chin || clockY + clockHalfH() < my - petSize * 0.47f) return
+        val goal = clampBox(clockX, chin + petSize * 0.10f + clockHalfH(), allowedRadius(clockHalfW(), clockHalfH()), clockHalfW(), clockHalfH())
+        clockX += (goal[0] - clockX) * min(1f, dt * 5f)
+        clockY += (goal[1] + dp(2f) - clockY) * min(1f, dt * 5f)
+        clampClock()
+    }
+
     /** Moves the character toward (tx,ty) clamped inside the screen; returns true when arrived. */
     private fun moveToward(tx: Float, ty: Float, dt: Float, speed: Float = walkSpeed()): Boolean {
         val clamped = clampBox(tx, ty, allowedRadius(petHalfW(), petHalfH()), petHalfW(), petHalfH())
@@ -1418,6 +1434,8 @@ class PetController(val density: Float) {
             clockX = b[0]; clockY = b[1]; cvx = b[2]; cvy = b[3]
             if (hypot(cvx, cvy) < dp(6f)) { cvx = 0f; cvy = 0f; host?.onClockMoved() }
         }
+
+        clearFace(dt)
 
         var sx = 1f; var sy = 1f; var rot = 0f; bobY = 0f
 

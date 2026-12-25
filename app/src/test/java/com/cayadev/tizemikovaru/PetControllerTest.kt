@@ -113,6 +113,7 @@ class PetControllerTest {
 
     @Test fun `tricks end where they are allowed to end`() {
         for (c in listOf(watch(), phone())) repeat(40) {
+            c.tricksEnabled = false // no second one that starts by itself
             c.showTrick()
             assertEquals(PetState.TRICK, c.state)
             c.run(3f)

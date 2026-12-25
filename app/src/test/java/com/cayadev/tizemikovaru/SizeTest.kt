@@ -210,6 +210,25 @@ class SizeTest {
         assertTrue(watch(false, null, 75).clockInFront)
     }
 
+    @Test fun `the clock leaves the face of a character that fills the screen`() {
+        for (c in listOf(watch(false, null, 75), phone(false, null, 150))) {
+            var covered = 0
+            repeat(3_000) {
+                c.update(0.033f)
+                val calm = c.state == PetState.IDLE || c.state == PetState.WALK
+                if (it > 60 && calm && abs(c.clockX - c.mx) < c.petSize * 0.3f &&
+                    c.clockY > c.my - c.petSize * 0.4f && c.clockY + c.clockH * 0.4f < c.my) covered++
+            }
+            assertTrue("$covered frames", covered < 150)
+        }
+        // a small one simply walks around it
+        val c = watch(false)
+        val y = c.clockY
+        c.setSize(null, 30)
+        repeat(30) { c.update(0.033f) }
+        assertEquals(y, c.clockY, 1f)
+    }
+
     // ---------------------------------------------------------------- drawings
 
     @Test fun `sharp drawings are loaded only when they are needed`() {
