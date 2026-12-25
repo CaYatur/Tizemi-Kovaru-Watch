@@ -230,7 +230,7 @@ class PetAccessibilityService : AccessibilityService(), PetController.Host {
         prefs.registerOnSharedPreferenceChangeListener(prefListener)
         PetSwitch.showWatchLauncherEntry(this)
         if (Prefs.petEnabled(prefs)) turnOn(starting = true) else turnOff()
-        Log.i(TAG, "the character overlay service connected, home=$homePackage, pet=$active")
+        Log.i(TAG, "overlay service connected, home=$homePackage, on=$active")
     }
 
     /** Reads every setting; needed at start and after a pause because changes are ignored while the character is off. */

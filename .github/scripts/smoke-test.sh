@@ -176,7 +176,7 @@ adb shell input keyevent KEYCODE_BACK; sleep 2
 settings() { adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 3; }
 for who in Kovaru Tizemi Both; do
   settings
-  find_tap "$who"; sleep 3
+  find_tap "$who\""; sleep 3 # the quote ends the match: the title starts with a name too
   shot "settings-$who"
   home
   if [ "$who" = Both ]; then want=yes; else want=no; fi
