@@ -56,6 +56,9 @@ jobs:
           (cd dist && sha256sum *.apk)
       - name: Draft release
         run: |
+          if [ "$(gh release view "v$VERSION" --json isDraft --jq .isDraft 2>/dev/null)" = false ]; then
+            echo "::error::v$VERSION was published while this ran. It stays as it is."; exit 1
+          fi
           if gh release view "v$VERSION" > /dev/null 2>&1; then
             gh release edit "v$VERSION" --draft --title "Tizemi & Kovaru $VERSION" --notes-file "docs/releases/$VERSION.md" --target "$GITHUB_SHA"
           else
