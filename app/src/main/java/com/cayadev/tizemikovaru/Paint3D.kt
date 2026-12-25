@@ -76,15 +76,6 @@ class Paint3D(assets: AssetManager) {
     private val hair = program("#define HAIR 1\n")
     private val face = program("#define FACE 1\n")
     private val outline = program("#define OUTLINE 1\n")
-    private val boneBuffer = IntArray(1)
-    private val boneBytes: java.nio.FloatBuffer = ByteBuffer.allocateDirect(MAX_BONES * 48).order(ByteOrder.nativeOrder()).asFloatBuffer()
-
-    init {
-        glGenBuffers(1, boneBuffer, 0)
-        glBindBuffer(GL_UNIFORM_BUFFER, boneBuffer[0])
-        glBufferData(GL_UNIFORM_BUFFER, MAX_BONES * 48, null, GL_DYNAMIC_DRAW)
-        check()
-    }
 
     /** A model on the graphics card. */
     inner class Body(assets: AssetManager, val hero: Hero, val model: Model3D) {
@@ -93,6 +84,9 @@ class Paint3D(assets: AssetManager) {
         private val eyes = arrayOf(texture(assets, "3d/goz_${hero.id}.webp"), texture(assets, "3d/goz_${hero.id}_mini.webp"))
         private val mouths = arrayOf(texture(assets, "3d/agiz_${hero.id}.webp"), texture(assets, "3d/agiz_${hero.id}_mini.webp"))
         private val hairMap = texture(assets, "3d/sac_${hero.id}.webp")
+        /** Three texels a bone. A texture, because some drivers count a uniform block against their 256 uniform vectors. */
+        private val boneMap = IntArray(1)
+        private val boneBytes: java.nio.FloatBuffer = ByteBuffer.allocateDirect(model.joints.size * 48).order(ByteOrder.nativeOrder()).asFloatBuffer()
         /** Tizemi's newer design is lit brighter, with thinner lines, than Kovaru. */
         private val bright = hero == Hero.TIZEMI
         /** Outer parts first, hair last: whatever the hair covers, the eyes must not shine through. */
@@ -121,6 +115,10 @@ class Paint3D(assets: AssetManager) {
                 glVertexAttribPointer(5, 2, GL_UNSIGNED_BYTE, true, Model3D.STRIDE, 28)
             }
             glBindVertexArray(0)
+            glGenTextures(1, boneMap, 0)
+            glBindTexture(GL_TEXTURE_2D, boneMap[0])
+            glTexStorage2D(GL_TEXTURE_2D, 1, GL_RGBA32F, 3, model.joints.size)
+            for (k in listOf(GL_TEXTURE_MIN_FILTER, GL_TEXTURE_MAG_FILTER)) glTexParameteri(GL_TEXTURE_2D, k, GL_NEAREST)
             check()
         }
 
@@ -133,9 +131,8 @@ class Paint3D(assets: AssetManager) {
             glClearColor(0f, 0f, 0f, 0f); glClearDepthf(1f); glClearStencil(0)
             glClear(GL_COLOR_BUFFER_BIT or GL_DEPTH_BUFFER_BIT or GL_STENCIL_BUFFER_BIT)
             boneBytes.clear(); boneBytes.put(a.bones); boneBytes.flip()
-            glBindBuffer(GL_UNIFORM_BUFFER, boneBuffer[0])
-            glBufferSubData(GL_UNIFORM_BUFFER, 0, a.bones.size * 4, boneBytes)
-            glBindBufferBase(GL_UNIFORM_BUFFER, 0, boneBuffer[0])
+            glActiveTexture(GL_TEXTURE1); glBindTexture(GL_TEXTURE_2D, boneMap[0])
+            glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 3, model.joints.size, GL_RGBA, GL_FLOAT, boneBytes)
             glBindVertexArray(arrays[small])
 
             fun visible(d: Model3D.Draw) = d.extra == 0 || Model3D.EXTRAS[d.extra] == look.extra
@@ -194,6 +191,7 @@ class Paint3D(assets: AssetManager) {
         private fun begin(p: Program, a: Actor3D) {
             raised = a.rig.raise[0]
             glUseProgram(p.id)
+            glUniform1i(p.u("uBones"), 1)
             glUniformMatrix4fv(p.u("uCam"), 1, false, a.camera, 0)
             glUniform3f(p.u("uEyeAt"), a.eye[0], a.eye[1], a.eye[2])
             glUniform4f(p.u("uPlace"), a.placing[0], a.placing[1], a.placing[2], a.placing[3])
@@ -226,7 +224,7 @@ class Paint3D(assets: AssetManager) {
         private fun range(d: Model3D.Draw) = glDrawElements(GL_TRIANGLES, d.count, GL_UNSIGNED_SHORT, d.first * 2)
 
         fun free() {
-            glDeleteBuffers(2, buffers, 0); glDeleteVertexArrays(2, arrays, 0); glDeleteTextures(5, intArrayOf(eyes[0], eyes[1], mouths[0], mouths[1], hairMap), 0)
+            glDeleteBuffers(2, buffers, 0); glDeleteVertexArrays(2, arrays, 0); glDeleteTextures(6, intArrayOf(eyes[0], eyes[1], mouths[0], mouths[1], hairMap, boneMap[0]), 0)
         }
     }
 
@@ -274,7 +272,6 @@ class Paint3D(assets: AssetManager) {
         glGetProgramiv(id, GL_LINK_STATUS, ok, 0)
         if (ok[0] == 0) throw IllegalStateException("program ($defines): " + glGetProgramInfoLog(id))
         glDeleteShader(v); glDeleteShader(f)
-        glUniformBlockBinding(id, glGetUniformBlockIndex(id, "Bones"), 0)
         return Program(id)
     }
 
@@ -284,7 +281,6 @@ class Paint3D(assets: AssetManager) {
     }
 
     companion object {
-        private const val MAX_BONES = 80
         /** Lower edge of the teeth and top of the tongue in the mouth pictures. */
         internal fun mouthInside(hero: Hero, mouth: Moves3D.Mouth): IntArray? = if (hero == Hero.TIZEMI && mouth == Moves3D.Mouth.A) TIZEMI_A else MOUTH_INSIDE[mouth]
         private val TIZEMI_A = intArrayOf(174, 250)
@@ -296,10 +292,11 @@ class Paint3D(assets: AssetManager) {
         private const val VERTEX = """
 layout(location=0) in vec3 aPos; layout(location=1) in vec4 aNormal; layout(location=2) in uvec4 aBone;
 layout(location=3) in vec4 aWeight; layout(location=4) in vec2 aUv; layout(location=5) in vec2 aTone;
-layout(std140) uniform Bones { vec4 b[240]; };
+uniform highp sampler2D uBones;
 uniform mat4 uCam; uniform vec3 uEyeAt, uMin, uSize; uniform vec4 uPlace; uniform vec2 uRaise; uniform float uOut, uNear, uSoft, uBright;
 out vec3 vN; out vec3 vV; out vec2 vUv; out vec3 vP; out vec2 vTone; out vec3 vD;
-vec4 row(int r){ return aWeight.x*b[int(aBone.x)*3+r]+aWeight.y*b[int(aBone.y)*3+r]+aWeight.z*b[int(aBone.z)*3+r]+aWeight.w*b[int(aBone.w)*3+r]; }
+vec4 row(int r){ return aWeight.x*texelFetch(uBones,ivec2(r,aBone.x),0)+aWeight.y*texelFetch(uBones,ivec2(r,aBone.y),0)
+  +aWeight.z*texelFetch(uBones,ivec2(r,aBone.z),0)+aWeight.w*texelFetch(uBones,ivec2(r,aBone.w),0); }
 void main(){
   vec3 p=uMin+aPos*uSize; vP=p;
   // aNormal.w marks shorts, thighs, stocking and strap; the stocking is pulled up to the shorts on a raised thigh

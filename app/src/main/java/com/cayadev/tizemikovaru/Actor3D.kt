@@ -25,6 +25,9 @@ class Frame3D {
     var outfit = Look.STAGE
     /** How far the character has walked, in sizes of its drawing; the feet go exactly as far as the body. */
     var walked = 0f
+    /** Where the character is on the screen, in sizes of its drawing, y down; coat, skirt and hair trail behind. */
+    var x = 0f
+    var y = 0f
     /** Walking speed in sizes of the drawing per second. */
     var pace = PACE
     /** Big head and short body like the drawings, or the real proportions of the model. */
@@ -32,7 +35,7 @@ class Frame3D {
 
     fun set(o: Frame3D) {
         pose = o.pose; directional = o.directional; right = o.right; look = o.look; dancing = o.dancing; beat = o.beat
-        walked = o.walked; pace = o.pace; outfit = o.outfit; small = o.small
+        walked = o.walked; x = o.x; y = o.y; pace = o.pace; outfit = o.outfit; small = o.small
     }
 
     companion object { const val PACE = 0.57f }
@@ -173,9 +176,28 @@ class Actor3D(val hero: Hero, model: Model3D) {
 
         rig.jump = if (f.pose == Pose.HAPPY && !f.dancing) max(0f, min(shown.v[Stance.FOOT_L + 1], shown.v[Stance.FOOT_R + 1])) else 0f
         rig.apply(shown, yaw)
-        rig.physics(dt)
+        trail(dt, f, if (walking || carrying) way * side else 0f, tall)
+        rig.armFrom = if (f.small) -0.45f else 0.25f
+        rig.physics(dt, drift[0], drift[1])
         rig.matrices(f.small, bones)
         look(f)
+    }
+
+    private var xBefore = Float.NaN
+    private var yBefore = 0f
+    /** Metres that the body moved since the last picture, in its own axes. */
+    private val drift = FloatArray(2)
+
+    /** [way]: the walk, for when the place on the screen is not known, as in a film. */
+    private fun trail(dt: Float, f: Frame3D, way: Float, tall: Float) {
+        var x = f.x - xBefore; var y = yBefore - f.y
+        xBefore = f.x; yBefore = f.y
+        if (x.isNaN() || abs(x) > 0.5f || abs(y) > 0.5f) { x = 0f; y = 0f } // a jump to another place
+        if (x == 0f && y == 0f) x = way
+        val c = cos(lean); val s = sin(lean) // the picture is turned while flying
+        val fast = FAST * dt; val high = HIGH * dt
+        drift[0] = ((x * c - y * s) * tall).coerceIn(-fast, fast)
+        drift[1] = ((x * s + y * c) * tall).coerceIn(-high, high)
     }
 
     /** Starts a fidget by hand, for filming. */
@@ -312,6 +334,9 @@ class Actor3D(val hero: Hero, model: Model3D) {
             return Moves3D.cycle(stride, if (small) Rig.legs(hero) else 1f) * turned / tall
         }
         private const val SLEEP_YAW = 0.5f
+        /** Metres per second from which on cloth and hair trail no further. */
+        private const val FAST = 2.4f
+        private const val HIGH = 1.2f
         /** How quickly each joint follows, compared with the whole body. */
         private val LAG = FloatArray(Stance.SIZE) { i ->
             when (i / 3) {

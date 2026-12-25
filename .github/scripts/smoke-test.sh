@@ -227,6 +227,8 @@ scene() {
   { echo "<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map>"
     for kv in "$@"; do case "$kv" in int:*) kv=${kv#int:}; echo "<int name=\"${kv%%=*}\" value=\"${kv#*=}\" />"; continue;; esac; echo "<string name=\"${kv%%=*}\">${kv#*=}</string>"; done
     echo '<boolean name="speech_bubbles_enabled" value="true" /></map>'; } > scene.xml
+  # off first: the system would restart the service with the old settings before the new ones are there
+  adb shell settings delete secure enabled_accessibility_services >/dev/null; sleep 1
   adb shell am force-stop $PKG
   adb push scene.xml /data/local/tmp/scene.xml >/dev/null
   adb shell chmod 644 /data/local/tmp/scene.xml

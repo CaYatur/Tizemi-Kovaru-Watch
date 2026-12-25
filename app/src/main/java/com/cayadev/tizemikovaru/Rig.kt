@@ -4,6 +4,7 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.math.abs
 import kotlin.math.acos
+import kotlin.math.atan2
 import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.exp
@@ -125,13 +126,16 @@ class Stance {
 class Rig(val model: Model3D, private val hero: Hero) {
     private val n = model.joints.size
     private val local = Array(n) { model.joints[it].l.copyOf() }
+    /** Where a bone sits on its parent: the place at rest, moved a little for hair and jacket when an arm goes up. */
+    private val at = Array(n) { model.joints[it].lp.copyOf() }
     private val wq = Array(n) { FloatArray(4) }
     private val wp = Array(n) { FloatArray(3) }
     private val rq = floatArrayOf(0f, 0f, 0f, 1f) // the whole body turned around its vertical axis
 
     private val used = IntArray(13) { model.joint(Stance.BONES[it]) }
     private val toes = intArrayOf(model.joint("toesL"), model.joint("toesR"))
-    private val springy = BooleanArray(n) { i -> model.joints[i].name.let { it.startsWith("kuyruk") || it.startsWith("sacYan") || it.startsWith("etek") } }
+    /** Bones that hang on springs; the pose leaves them alone. */
+    private val springy = BooleanArray(n)
 
     /** [curl]: how much of [full] degrees this finger bends at fist 1; the little finger bends most. */
     private class Finger(val joint: Int, val side: Int, val axis: FloatArray, val curl: Float, val full: Float)
@@ -140,14 +144,40 @@ class Rig(val model: Model3D, private val hero: Hero) {
     private class Spring(
         val joint: Int, val rest: FloatArray, val len: Float, val k: Float, val d: Float, val g: Float,
         /** Position in its chain, and for the skirt which chain. */
-        val level: Int, val panel: Int, val hair: Boolean
+        val level: Int, val panel: Int, val kind: Kind,
+        val loose: Loose?, val aside: Aside?
     ) {
+        /** Away from the body, level, at rest. */
+        val out = floatArrayOf(0f, 0f, 0f)
+        /** Height of the bone in the last picture, and how far air pushes the cloth out now. */
+        var height = Float.NaN
+        var puffed = 0f
         val cur = FloatArray(3); val prev = FloatArray(3); val goal = FloatArray(3)
         var alive = false
     }
+    /**
+     * The ends of the hair: soft springs that may only swing so far in, out and sideways (in lengths of the
+     * bone), so that they never go into the body. Falling puffs them out.
+     */
+    private class Loose(val puff: Float, val inside: Float, val outside: Float, val side: Float)
+    /** Hair makes room for a raised arm of its [side]: metres that the [root] and the [tip] move then. */
+    private class Aside(val side: Int, val root: FloatArray, val tip: FloatArray?)
+    /** What a chain is made of decides what it bumps into. */
+    private enum class Kind(/** Cosine of the cone it stays in, -1: none. */ val cone: Float) { SKIRT(-1f), TAIL(0.15f), LOCK(0.93f), LOOSE(-1f) }
+    /** A round stick between two bones; [up]: metres above the first one instead of a second bone. */
+    private class Capsule(val from: Int, val to: Int, val r: Float, val up: Float = 0f)
     private val springs = ArrayList<Spring>()
     private val skirt = Array(2) { arrayOfNulls<Spring>(8) }
     private val legRadius = if (hero == Hero.KOVARU) 0.100f else 0.084f
+
+    private val obstacles: Array<List<Capsule>> = Array(Kind.values().size) { k ->
+        fun capsule(a: String, b: String, r: Float) = Capsule(model.joint(a), model.joint(b), r)
+        when (Kind.values()[k]) {
+            Kind.SKIRT -> listOf(capsule("upperLegL", "lowerLegL", legRadius), capsule("upperLegR", "lowerLegR", legRadius))
+            Kind.TAIL -> listOf(capsule("spine", "neck", 0.150f), capsule("upperArmL", "lowerArmL", 0.055f), Capsule(used[Stance.HEAD], 0, 0.115f, 0.09f))
+            Kind.LOCK, Kind.LOOSE -> emptyList()
+        }
+    }
 
     // scratch
     private val a = FloatArray(4); private val b = FloatArray(4); private val c = FloatArray(4); private val d = FloatArray(4)
@@ -165,22 +195,32 @@ class Rig(val model: Model3D, private val hero: Hero) {
             val ax = FloatArray(3) { across[it] * 0.55f - along[it] }.also(::norm)
             for (k in 1..3) fingers.add(Finger(model.joint("thumb$k$side"), s, FloatArray(3) { ax[it] * sign }, 1f, if (k == 1) 40f else 38f))
         }
-        fun chain(names: List<String>, k: Float, d: Float, g: Float, panel: Int, hair: Boolean) = names.forEachIndexed { i, name ->
+        // names that a model does not have are left out
+        fun chain(all: List<String>, k: Float, d: Float, g: Float, panel: Int, kind: Kind, tip: FloatArray? = null, loose: Loose? = null, aside: Aside? = null) = all.filter { model.joint(it) >= 0 }.let { names -> names.forEachIndexed { i, name ->
             val j = model.joints[model.joint(name)]
             val rest = if (i + 1 < names.size) { val t = model.joints[model.joint(names[i + 1])].p; FloatArray(3) { t[it] - j.p[it] } }
+            else if (tip != null) tip.copyOf()
             else { val before = model.joints[model.joint(names[max(i - 1, 0)])].p; FloatArray(3) { (j.p[it] - before[it]) * 0.9f } }
             val len = max(0.02f, length(rest))
-            springs.add(Spring(model.joint(name), rest.also(::norm), len, k * (1f - 0.55f * i / names.size), d, g, i, panel, hair)
+            val out = floatArrayOf(j.p[0] + rest[0], 0f, j.p[2] + rest[2]).also(::norm)
+            springs.add(Spring(model.joint(name), rest.also(::norm), len, k * (1f - 0.55f * i / names.size), d, g, i, panel, kind, loose, if (i == 0) aside else null)
+                .also { System.arraycopy(out, 0, it.out, 0, 3) }
                 .also { if (panel >= 0) skirt[i][panel] = it })
-        }
+            springy[model.joint(name)] = true
+        } }
         val tizemi = hero == Hero.TIZEMI
         if (tizemi) {
-            // a model without a ponytail has none of these
-            chain((1..7).map { "kuyruk$it" }.filter { model.joint(it) >= 0 }, 26f, 13f, 9f, -1, true)
-            chain(listOf("sacYan1L", "sacYan2L"), 60f, 16f, 3f, -1, false)
-            chain(listOf("sacYan1R", "sacYan2R"), 60f, 16f, 3f, -1, false)
+            chain((1..7).map { "kuyruk$it" }, 26f, 13f, 9f, -1, Kind.TAIL)
+            for ((i, side) in listOf("L", "R").withIndex()) {
+                val q = if (i == 0) 1f else -1f
+                chain(listOf("sacYan1$side", "sacYan2$side"), 60f, 16f, 3f, -1, Kind.LOCK, aside = Aside(i, floatArrayOf(q * -0.006f, 0f, 0.016f), null))
+                chain(listOf("sacUc$side"), 28f, 6f, 6f, -1, Kind.LOOSE, floatArrayOf(q * 0.028f, -0.105f, -0.006f), Loose(0.60f, 0.06f, 0.45f, 0.40f),
+                    Aside(i, floatArrayOf(q * -0.036f, 0f, -0.026f), floatArrayOf(q * -0.120f, 0f, -0.080f)))
+                chain(listOf("sacArka$side"), 25f, 6f, 6f, -1, Kind.LOOSE, floatArrayOf(q * 0.013f, -0.092f, -0.028f), Loose(0.60f, 0.06f, 0.45f, 0.40f),
+                    Aside(i, floatArrayOf(q * -0.012f, 0f, 0f), floatArrayOf(q * -0.050f, 0f, -0.020f)))
+            }
         }
-        for (i in 0 until 8) chain(listOf("etek${i + 1}a", "etek${i + 1}b"), if (tizemi) 95f else 62f, if (tizemi) 20f else 15f, if (tizemi) 2.5f else 4f, i, false)
+        for (i in 0 until 8) chain(listOf("etek${i + 1}a", "etek${i + 1}b"), if (tizemi) 95f else 62f, if (tizemi) 20f else 15f, if (tizemi) 2.5f else 4f, i, Kind.SKIRT)
     }
 
     // ---------------------------------------------------------------- pose
@@ -230,7 +270,7 @@ class Rig(val model: Model3D, private val hero: Hero) {
 
     private fun place(i: Int) {
         val j = model.joints[i]
-        rotate(wq[j.parent], j.lp, v0)
+        rotate(wq[j.parent], at[i], v0)
         val p = wp[j.parent]
         wp[i][0] = p[0] + v0[0]; wp[i][1] = p[1] + v0[1]; wp[i][2] = p[2] + v0[2]
     }
@@ -297,17 +337,33 @@ class Rig(val model: Model3D, private val hero: Hero) {
     // ---------------------------------------------------------------- hair and skirt
 
     /** Forgets how hair and skirt moved, for example after a jump to another place. */
-    fun settle() { for (s in springs) s.alive = false }
+    fun settle() { for (s in springs) { s.alive = false; s.height = Float.NaN }; jacket?.settle() }
 
-    fun physics(seconds: Float) {
+    /** [dx], [dy]: metres that the whole body moved meanwhile. The world stays behind, so what hangs loose trails. */
+    fun physics(seconds: Float, dx: Float = 0f, dy: Float = 0f) {
         val dt = min(seconds, 0.05f)
         if (dt <= 0f) return
         val steps = max(1, ceil(dt / 0.0125f).toInt())
         val h = dt / steps
-        val neck = wp[model.joint("neck")]; val spine = wp[used[1]]; val head = wp[used[4]]
-        val crown = floatArrayOf(head[0], head[1] + 0.09f, head[2])
         if (hero == Hero.TIZEMI) swing()
+        breeze += dt
+        for (s in springs) if (s.loose != null) {
+            val y = wp[s.joint][1]
+            s.puffed = if (s.height.isNaN() || !s.alive) 0f
+                else ((s.height - y - dy) / dt * s.loose.puff).coerceIn(0f, 0.32f) + 0.02f + 0.02f * sin(breeze * 1.7f + 3f * s.out[0] + 1.5f * s.out[2])
+            s.height = y
+        }
+        for (i in 0..1) roomy[i] = smooth(armFrom, armFrom + 0.55f, raised(i))
+        for (s in springs) s.aside?.let { a0 ->
+            val j = model.joints[s.joint]
+            conj(model.joints[j.parent].q, b); rotate(b, a0.root, v0)
+            for (k in 0..2) at[s.joint][k] = j.lp[k] + v0[k] * roomy[a0.side]
+            place(s.joint)
+        }
         repeat(steps) {
+            if (dx != 0f || dy != 0f) for (s in springs) {
+                s.cur[0] -= dx / steps; s.cur[1] -= dy / steps; s.prev[0] -= dx / steps; s.prev[1] -= dy / steps
+            }
             if (skirt[0][0]!!.alive) for (row in skirt) {
                 // neighbouring panels pull each other along
                 for (m in 0..7) for (k in 0..2) delta[m * 3 + k] = row[m]!!.cur[k] - row[m]!!.goal[k]
@@ -322,28 +378,45 @@ class Rig(val model: Model3D, private val hero: Hero) {
                 conj(model.joints[p].q, b); mul(wq[p], b, a) // how the parent is turned compared with its rest
                 rotate(a, s.rest, v1)
                 if (s.panel >= 0 && s.level == 0 && hero == Hero.TIZEMI) rotate(swing[s.panel], v1, v3) else System.arraycopy(v1, 0, v3, 0, 3)
+                val tip = s.aside?.tip
+                if (tip != null && roomy[s.aside.side] > 0f) {
+                    rotate(a, tip, v0)
+                    for (k in 0..2) v3[k] = v3[k] * s.len + v0[k] * roomy[s.aside.side]
+                    norm(v3)
+                }
                 for (k in 0..2) s.goal[k] = o[k] + v3[k] * s.len
                 if (!s.alive || dist(s.cur, s.goal) > 0.9f) {
                     System.arraycopy(s.goal, 0, s.cur, 0, 3); System.arraycopy(s.goal, 0, s.prev, 0, 3); s.alive = true
                 }
+                val loose = s.loose
+                if (loose != null) {
+                    rotate(a, s.out, out)
+                    v0[0] = s.out[2]; v0[1] = 0f; v0[2] = -s.out[0]; rotate(a, v0, across)
+                    v0[0] = 0f; v0[1] = 1f; v0[2] = 0f; rotate(a, v0, above)
+                }
+                val puffed = if (loose == null) 0f else s.puffed * s.len
                 val keep = exp(-s.d * h); val pull = min(1f, s.k * h * h * 9f)
                 for (k in 0..2) {
                     val move = (s.cur[k] - s.prev[k]) * keep
                     s.prev[k] = s.cur[k]
                     s.cur[k] += move
-                    s.cur[k] += (s.goal[k] - s.cur[k]) * pull
+                    s.cur[k] += (s.goal[k] + (if (loose == null) 0f else out[k] * puffed) - s.cur[k]) * pull
                 }
                 s.cur[1] -= s.g * h * h
+                if (loose != null) {
+                    for (k in 0..2) s.cur[k] += above[k] * s.g * h * h // weight only counts when leaning
+                    limit(s, loose)
+                }
                 hold(s, o)
-                if (s.panel >= 0) {
-                    val r = if (s.level == 1) legRadius * 1.24f else legRadius
-                    push(s, wp[upper[0]], wp[lower[0]], r); push(s, wp[upper[1]], wp[lower[1]], r)
-                    hold(s, o)
-                } else if (s.hair) {
-                    push(s, spine, neck, 0.150f); push(s, wp[used[6]], wp[used[7]], 0.055f); push(s, head, crown, 0.115f)
+                val bumps = obstacles[s.kind.ordinal]
+                if (bumps.isNotEmpty()) {
+                    for (c0 in bumps) {
+                        val to = if (c0.up == 0f) wp[c0.to] else crown.also { val w = wp[c0.from]; it[0] = w[0]; it[1] = w[1] + c0.up; it[2] = w[2] }
+                        push(s.cur, wp[c0.from], to, if (s.kind == Kind.SKIRT && s.level == 1) c0.r * 1.24f else c0.r)
+                    }
                     hold(s, o)
                 }
-                if (s.panel < 0) near(s, o, if (s.hair) 0.15f else 0.93f)
+                if (s.kind.cone > -1f) near(s, o, s.kind.cone)
                 for (k in 0..2) v2[k] = s.cur[k] - o[k]
                 norm(v2)
                 fromTo(v1, v2, c)
@@ -351,8 +424,37 @@ class Rig(val model: Model3D, private val hero: Hero) {
                 setWorld(s.joint, a)
             }
         }
+        jacket?.move(dt, dx, dy)
     }
+
+    /** How far an upper arm points up: 1 straight up, -1 hanging. */
+    private fun raised(side: Int): Float {
+        val u = used[if (side == 0) Stance.UPPER_ARM_L else Stance.UPPER_ARM_R]; val l = used[if (side == 0) Stance.LOWER_ARM_L else Stance.LOWER_ARM_R]
+        return (wp[l][1] - wp[u][1]) / dist(model.joints[l].p, model.joints[u].p)
+    }
+    private val roomy = FloatArray(2)
+    /** From this height of the arm on, the hair makes room; the big head has hair where a level arm is. */
+    var armFrom = 0.25f
     private val delta = FloatArray(24)
+    private val crown = FloatArray(3)
+    private val out = FloatArray(3); private val across = FloatArray(3); private val above = FloatArray(3)
+    private var breeze = 0f
+
+    private fun limit(s: Spring, loose: Loose) {
+        for (k in 0..2) v3[k] = s.cur[k] - s.goal[k]
+        val o = dot(v3, out); val c0 = dot(v3, across)
+        val o1 = o.coerceIn(-loose.inside * s.len, loose.outside * s.len) - o
+        val c1 = c0.coerceIn(-loose.side * s.len, loose.side * s.len) - c0
+        for (k in 0..2) s.cur[k] += out[k] * o1 + across[k] * c1
+    }
+
+    /** Distance of a point from the line between two joints. */
+    private fun away(p: FloatArray, p0: FloatArray, p1: FloatArray): Float {
+        val x = p1[0] - p0[0]; val y = p1[1] - p0[1]; val z = p1[2] - p0[2]
+        val u = (((p[0] - p0[0]) * x + (p[1] - p0[1]) * y + (p[2] - p0[2]) * z) / (x * x + y * y + z * z + 1e-9f)).coerceIn(0f, 1f)
+        val a0 = p[0] - p0[0] - x * u; val b0 = p[1] - p0[1] - y * u; val c0 = p[2] - p0[2] - z * u
+        return sqrt(a0 * a0 + b0 * b0 + c0 * c0)
+    }
 
     private val swing = Array(8) { floatArrayOf(0f, 0f, 0f, 1f) }
     /** How far each thigh is raised, 0 hanging to 1 sitting. The skirt and the stocking follow it. */
@@ -406,15 +508,15 @@ class Rig(val model: Model3D, private val hero: Hero) {
     }
 
     /** Pushes a hair or skirt point out of the capsule between two joints. */
-    private fun push(s: Spring, p0: FloatArray, p1: FloatArray, r: Float) {
+    private fun push(cur: FloatArray, p0: FloatArray, p1: FloatArray, r: Float) {
         val x = p1[0] - p0[0]; val y = p1[1] - p0[1]; val z = p1[2] - p0[2]
-        val u = (((s.cur[0] - p0[0]) * x + (s.cur[1] - p0[1]) * y + (s.cur[2] - p0[2]) * z) / (x * x + y * y + z * z + 1e-9f)).coerceIn(0f, 1f)
+        val u = (((cur[0] - p0[0]) * x + (cur[1] - p0[1]) * y + (cur[2] - p0[2]) * z) / (x * x + y * y + z * z + 1e-9f)).coerceIn(0f, 1f)
         val cx = p0[0] + x * u; val cy = p0[1] + y * u; val cz = p0[2] + z * u
-        val ex = s.cur[0] - cx; val ey = s.cur[1] - cy; val ez = s.cur[2] - cz
+        val ex = cur[0] - cx; val ey = cur[1] - cy; val ez = cur[2] - cz
         val l = sqrt(ex * ex + ey * ey + ez * ez)
         if (l >= r) return
         val k = r / (l + 1e-6f)
-        s.cur[0] = cx + ex * k; s.cur[1] = cy + ey * k; s.cur[2] = cz + ez * k
+        cur[0] = cx + ex * k; cur[1] = cy + ey * k; cur[2] = cz + ez * k
     }
 
     // ---------------------------------------------------------------- result
@@ -435,7 +537,7 @@ class Rig(val model: Model3D, private val hero: Hero) {
                 val j = model.joints[i]
                 if (j.parent < 0) { System.arraycopy(wp[i], 0, sp[i], 0, 3); continue }
                 val p = model.joints[j.parent]
-                v0[0] = j.lp[0] * p.sx; v0[1] = j.lp[1] * p.sy; v0[2] = j.lp[2] * p.sx
+                v0[0] = at[i][0] * p.sx; v0[1] = at[i][1] * p.sy; v0[2] = at[i][2] * p.sx
                 rotate(wq[j.parent], v0, sp[i])
                 for (k in 0..2) sp[i][k] += sp[j.parent][k]
             }
@@ -538,4 +640,171 @@ class Rig(val model: Model3D, private val hero: Hero) {
         private fun norm(v: FloatArray) { val l = length(v); if (l > 1e-12f) for (i in 0..2) v[i] /= l }
         private fun dist(u: FloatArray, v: FloatArray): Float { val x = u[0] - v[0]; val y = u[1] - v[1]; val z = u[2] - v[2]; return sqrt(x * x + y * y + z * z) }
     }
+
+    // ---------------------------------------------------------------- jacket
+
+    /**
+     * One of the five strips of the jacket's hem, from the left front around the back to the right front.
+     * [first] and [second] are its bones, [end] the tip of the second one, [lift] how far each arm pulls it up.
+     */
+    private inner class Strip(
+        first: String, second: String, tip: FloatArray, val k: Float, val d: Float, val puff: Float,
+        val inside: Float, val outside: Float, val side: Float, val lift: FloatArray
+    ) {
+        val a = model.joint(first); val b = model.joint(second)
+        val end = FloatArray(3) { model.joints[b].p[it] + tip[it] }
+        val rest = arrayOf(FloatArray(3) { model.joints[b].p[it] - model.joints[a].p[it] }, tip)
+        val len = floatArrayOf(length(rest[0]), length(rest[1]))
+        val out = floatArrayOf(end[0], 0f, end[2]).also(::norm)
+        val across = floatArrayOf(out[2], 0f, -out[0])
+        val wave = atan2(out[0], out[2])
+        /** Root, the two parts at rest, outwards, sideways, and where the tip is seen from the hips: last picture, this one, between. */
+        val last = Array(6) { FloatArray(3) }; val goal = Array(6) { FloatArray(3) }; val now = Array(6) { FloatArray(3) }
+        /** The ends of the two parts, where they were a step ago, and where they wanted to be then. */
+        val p = Array(2) { FloatArray(3) }; val before = Array(2) { FloatArray(3) }; val wanted = Array(2) { FloatArray(3) }
+        var alive = false
+        var air = 0f
+        var height = 0f
+    }
+
+    /**
+     * The hem of Tizemi's jacket as one piece of cloth: each strip pulls its neighbours, the lower part follows
+     * the upper one, and nothing stops abruptly. A port of kumas() in the author's tizemi.js.
+     */
+    private inner class Jacket {
+        private val strips = listOf(
+            Strip("mont1L", "mont2L", floatArrayOf(0f, -0.088f, -0.0025f), 88f, 5.6f, 0.80f, 0.02f, 0.50f, 0.34f, floatArrayOf(0.016f, 0f)),
+            Strip("montYanL", "montYan2L", floatArrayOf(-0.001f, -0.088f, 0f), 112f, 7f, 0.50f, 0.015f, 0.30f, 0.26f, floatArrayOf(0.028f, 0f)),
+            Strip("montArka", "montArka2", floatArrayOf(0f, -0.088f, -0.004f), 100f, 6.6f, 0.72f, 0.015f, 0.36f, 0.26f, floatArrayOf(0.010f, 0.010f)),
+            Strip("montYanR", "montYan2R", floatArrayOf(0.001f, -0.088f, 0f), 112f, 7f, 0.50f, 0.015f, 0.30f, 0.26f, floatArrayOf(0f, 0.028f)),
+            Strip("mont1R", "mont2R", floatArrayOf(0f, -0.088f, -0.0025f), 88f, 5.6f, 0.80f, 0.02f, 0.50f, 0.34f, floatArrayOf(0f, 0.016f)))
+        private val between = Array(4) { i -> val a = strips[i]; val b = strips[i + 1]; floatArrayOf(dist(model.joints[a.b].p, model.joints[b.b].p), dist(a.end, b.end)) }
+        private val forearms = listOf("L", "R").map { Capsule(model.joint("lowerArm$it"), model.joint("middle1$it"), 0.056f) }
+        private var stepBefore = 0f
+        private val q = FloatArray(4); private val hips = FloatArray(4)
+        private val t = FloatArray(3); private val e = FloatArray(3); private val x = FloatArray(3)
+
+        init { for (s in strips) { springy[s.a] = true; springy[s.b] = true } }
+
+        fun settle() { for (s in strips) s.alive = false }
+
+        /** From half of the way on, the cloth resists more and more. */
+        private fun brake(u: Float, most: Float): Float {
+            val o = abs(u) - 0.5f * most
+            return if (o <= 0f) 0f else (if (u > 0f) -3f else 3f) * o * o / (0.5f * most)
+        }
+
+        fun move(dt: Float, dx: Float, dy: Float) {
+            val steps = max(1, ceil(dt * 120f - 0.01f).toInt()); val h = dt / steps
+            val rhythm = if (stepBefore > 0f) h / stepBefore else 1f
+            val spine = used[Stance.SPINE]; val hip = used[Stance.HIPS]
+            conj(model.joints[spine].q, b); mul(wq[spine], b, q)
+            conj(model.joints[hip].q, b); mul(wq[hip], b, hips)
+            val up0 = smooth(-0.35f, 0.90f, raised(0)); val up1 = smooth(-0.35f, 0.90f, raised(1))
+            for (s in strips) {
+                for (i in 0..5) System.arraycopy(s.goal[i], 0, s.last[i], 0, 3)
+                // the world stays behind when the whole body moves
+                for (v in arrayOf(s.last[0], s.last[5], s.p[0], s.p[1], s.before[0], s.before[1], s.wanted[0], s.wanted[1])) { v[0] -= dx; v[1] -= dy }
+                System.arraycopy(model.joints[s.a].lp, 0, at[s.a], 0, 3); place(s.a)
+                val root = wp[s.a]; val height = root[1]
+                v0[0] = 0f; v0[1] = 1f; v0[2] = 0f; rotate(q, v0, v1)
+                val pulled = up0 * s.lift[0] + up1 * s.lift[1] + 0.045f * s.air
+                for (k in 0..2) s.goal[0][k] = root[k] + v1[k] * pulled
+                rotate(q, s.rest[0], s.goal[1]); rotate(q, s.rest[1], s.goal[2]); rotate(q, s.out, s.goal[3]); rotate(q, s.across, s.goal[4])
+                for (k in 0..2) v0[k] = s.end[k] - model.joints[hip].p[k]
+                rotate(hips, v0, s.goal[5]); for (k in 0..2) s.goal[5][k] += wp[hip][k]
+                if (!s.alive || dist(s.goal[0], s.last[0]) > 0.9f) {
+                    for (i in 0..5) System.arraycopy(s.goal[i], 0, s.last[i], 0, 3)
+                    for (l in 0..1) for (k in 0..2) {
+                        s.p[l][k] = (if (l == 0) s.goal[0][k] else s.p[0][k]) + s.goal[1 + l][k]
+                        s.before[l][k] = s.p[l][k]; s.wanted[l][k] = s.p[l][k]
+                    }
+                    s.alive = true; s.air = 0f; s.height = height + dy
+                }
+                // air under a falling hem: fills quickly, empties slowly
+                val f = min(0.50f, max(0f, (s.height - height - dy) / dt) * s.puff)
+                s.air += (f - s.air) * (1f - exp(-dt / (if (f > s.air) 0.05f else 0.14f)))
+                s.height = height
+            }
+            for (i in 1..steps) {
+                for (s in strips) for (g in 0..5) for (k in 0..2) s.now[g][k] = s.last[g][k] + (s.goal[g][k] - s.last[g][k]) * i / steps
+                for (s in strips) swing(s, h, rhythm)
+                repeat(2) { pull(); for (s in strips) keep(s) }
+            }
+            stepBefore = h
+            for (s in strips) {
+                val parent = model.joints[s.a].parent
+                for (k in 0..2) v0[k] = s.goal[0][k] - wp[parent][k]
+                conj(wq[parent], b); rotate(b, v0, at[s.a])
+                for (l in 0..1) {
+                    val i = if (l == 0) s.a else s.b
+                    place(i)
+                    for (k in 0..2) { v2[k] = s.p[l][k] - (if (l == 0) s.goal[0][k] else s.p[0][k]); v1[k] = s.goal[1 + l][k] }
+                    norm(v2); norm(v1)
+                    fromTo(v1, v2, c); mul(c, q, d); mul(d, model.joints[i].q, a)
+                    setWorld(i, a)
+                }
+            }
+        }
+
+        private fun swing(s: Strip, h: Float, rhythm: Float) {
+            val root = s.now[0]; val out = s.now[3]; val across = s.now[4]
+            val glide = rhythm * exp(-0.9f * h); val follow = 1f - exp(-s.d * h); val k2 = s.k * h * h
+            val breath = s.air + 0.018f + 0.018f * sin(breeze * 1.6f - 1.2f * s.wave)
+            for (l in 0..1) {
+                val p = s.p[l]; val old = s.before[l]; val len = s.len[l]
+                if (l == 0) for (k in 0..2) t[k] = root[k] + s.now[1][k]
+                // the lower part follows what the upper one does
+                else for (k in 0..2) t[k] = s.p[0][k] + s.now[2][k] + (s.p[0][k] - root[k] - s.now[1][k]) * 0.35f * s.len[1] / s.len[0]
+                for (k in 0..2) {
+                    val own = (p[k] - old[k]) * glide
+                    val step = own + (t[k] - s.wanted[l][k] - own) * follow
+                    s.wanted[l][k] = t[k]; old[k] = p[k]; p[k] += step
+                }
+                for (k in 0..2) e[k] = p[k] - t[k]
+                val away = dot(e, out) / len; val aside = dot(e, across) / len
+                val o = (breath + if (away > 0f) brake(away, s.outside) else 0f) * k2 * len
+                val z = brake(aside, s.side) * k2 * len
+                cross(out, across, x) // upwards, seen from the body
+                val weight = 9f * h * h
+                for (k in 0..2) p[k] += -e[k] * k2 + out[k] * o + across[k] * z - x[k] * weight
+                p[1] -= weight
+            }
+        }
+
+        /** Beyond 8% of slack a strip pulls the next one along; pressed together they push back a little. */
+        private fun pull() {
+            for (i in 0..3) for (l in 0..1) {
+                val p0 = strips[i].p[l]; val p1 = strips[i + 1].p[l]; val len = between[i][l]
+                for (k in 0..2) e[k] = p1[k] - p0[k]
+                val u = length(e)
+                val o = if (u > len * 1.08f) (u - len * 1.08f) / u * 0.30f else if (u < len) (u - len) / (u + 1e-9f) * 0.05f else 0f
+                for (k in 0..2) { p0[k] += e[k] * o; p1[k] -= e[k] * o }
+            }
+        }
+
+        /** Not into the body or an arm, not too far out, and as long as it is. */
+        private fun keep(s: Strip) {
+            val out = s.now[3]; val across = s.now[4]
+            for (k in 0..2) x[k] = s.now[0][k] + s.now[1][k]
+            var far = s.len[0]
+            for (l in 0..1) {
+                val p = s.p[l]
+                if (l == 1) { for (k in 0..2) x[k] += s.now[2][k]; far += s.len[1] }
+                for (k in 0..2) e[k] = p[k] - x[k]
+                val o = dot(e, out); val z = dot(e, across)
+                var least = -s.inside * far
+                if (l == 1) { for (k in 0..2) t[k] = s.now[5][k] - x[k]; least = max(least, dot(t, out) - s.inside * far) }
+                val o1 = max(least, min(max(least, s.outside * far), o)) - o
+                val z1 = z.coerceIn(-s.side * far, s.side * far) - z
+                for (k in 0..2) p[k] += out[k] * o1 + across[k] * z1
+                if (l == 1) for (arm in forearms) push(p, wp[arm.from], wp[arm.to], min(arm.r, away(x, wp[arm.from], wp[arm.to])))
+                val from = if (l == 0) s.now[0] else s.p[0]
+                for (k in 0..2) v3[k] = p[k] - from[k]
+                norm(v3)
+                for (k in 0..2) p[k] = from[k] + v3[k] * s.len[l]
+            }
+        }
+    }
+    private val jacket: Jacket? = if (hero == Hero.TIZEMI && model.joint("montArka2") >= 0) Jacket() else null
 }
