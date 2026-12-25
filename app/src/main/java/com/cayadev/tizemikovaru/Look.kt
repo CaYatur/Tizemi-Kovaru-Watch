@@ -74,10 +74,10 @@ object Look {
 
     private val heads = mapOf(
         Hero.TIZEMI to mapOf(
-            Pose.IDLE to Head(0.029f, -0.441f, 4.8f),
+            Pose.IDLE to Head(0.033f, -0.427f, 6.2f),
             Pose.WALK1 to Head(-0.004f, -0.427f, -1.2f),
             Pose.WALK2 to Head(0.029f, -0.413f, 3.4f),
-            Pose.WAVE to Head(0.020f, -0.440f, 4.2f),
+            Pose.WAVE to Head(0.034f, -0.424f, 7.5f),
             Pose.HAPPY to Head(-0.059f, -0.426f, -8.1f),
             Pose.SIT to Head(0.008f, -0.378f, 4.1f),
             Pose.SLEEP to Head(-0.096f, -0.328f, -12.3f),
@@ -87,15 +87,15 @@ object Look {
             Pose.POKE to Head(-0.027f, -0.441f, -4.0f),
             Pose.BONK to Head(-0.163f, -0.406f, -22.2f),
             Pose.FLUNG to Head(-0.261f, -0.291f, -38.0f),
-            Pose.BLINK to Head(0.029f, -0.441f, 4.8f),
+            Pose.BLINK to Head(0.033f, -0.427f, 6.2f),
             Pose.DANCE1 to Head(-0.012f, -0.431f, -4.0f),
             Pose.DANCE2 to Head(0.012f, -0.431f, 4.0f)
         ),
         Hero.KOVARU to mapOf(
-            Pose.IDLE to Head(0.028f, -0.410f, 4.8f),
+            Pose.IDLE to Head(0.026f, -0.400f, 5.2f),
             Pose.WALK1 to Head(-0.004f, -0.401f, -1.2f),
             Pose.WALK2 to Head(0.028f, -0.390f, 3.4f),
-            Pose.WAVE to Head(0.019f, -0.409f, 4.2f),
+            Pose.WAVE to Head(0.028f, -0.397f, 6.5f),
             Pose.HAPPY to Head(-0.058f, -0.396f, -8.1f),
             Pose.SIT to Head(0.008f, -0.374f, 4.1f),
             Pose.SLEEP to Head(-0.055f, -0.322f, -15.4f),
@@ -105,7 +105,7 @@ object Look {
             Pose.POKE to Head(-0.027f, -0.410f, -4.0f),
             Pose.BONK to Head(-0.160f, -0.377f, -22.2f),
             Pose.FLUNG to Head(-0.243f, -0.284f, -37.9f),
-            Pose.BLINK to Head(0.028f, -0.410f, 4.8f),
+            Pose.BLINK to Head(0.026f, -0.400f, 5.2f),
             Pose.DANCE1 to Head(-0.011f, -0.401f, -4.0f),
             Pose.DANCE2 to Head(0.011f, -0.401f, 4.0f)
         )
@@ -116,10 +116,10 @@ object Look {
     /** The part of the square drawing that the figure really fills, over all outfits. */
     private val boxes = mapOf(
         Hero.TIZEMI to mapOf(
-            Pose.IDLE to Box(-0.203f, -0.453f, 0.219f, 0.477f),
+            Pose.IDLE to Box(-0.206f, -0.442f, 0.221f, 0.484f),
             Pose.WALK1 to Box(-0.201f, -0.430f, 0.193f, 0.487f),
             Pose.WALK2 to Box(-0.187f, -0.421f, 0.252f, 0.491f),
-            Pose.WAVE to Box(-0.208f, -0.451f, 0.263f, 0.477f),
+            Pose.WAVE to Box(-0.211f, -0.444f, 0.264f, 0.484f),
             Pose.HAPPY to Box(-0.263f, -0.445f, 0.229f, 0.495f),
             Pose.SIT to Box(-0.219f, -0.389f, 0.195f, 0.453f),
             Pose.SLEEP to Box(-0.249f, -0.345f, 0.249f, 0.345f),
@@ -129,15 +129,15 @@ object Look {
             Pose.POKE to Box(-0.214f, -0.451f, 0.201f, 0.477f),
             Pose.BONK to Box(-0.305f, -0.461f, 0.237f, 0.479f),
             Pose.FLUNG to Box(-0.362f, -0.367f, 0.362f, 0.370f),
-            Pose.BLINK to Box(-0.203f, -0.453f, 0.219f, 0.477f),
+            Pose.BLINK to Box(-0.206f, -0.442f, 0.221f, 0.484f),
             Pose.DANCE1 to Box(-0.198f, -0.438f, 0.229f, 0.487f),
             Pose.DANCE2 to Box(-0.229f, -0.438f, 0.208f, 0.487f)
         ),
         Hero.KOVARU to mapOf(
-            Pose.IDLE to Box(-0.201f, -0.461f, 0.214f, 0.474f),
+            Pose.IDLE to Box(-0.203f, -0.450f, 0.203f, 0.487f),
             Pose.WALK1 to Box(-0.211f, -0.445f, 0.190f, 0.487f),
             Pose.WALK2 to Box(-0.198f, -0.439f, 0.271f, 0.490f),
-            Pose.WAVE to Box(-0.206f, -0.461f, 0.307f, 0.474f),
+            Pose.WAVE to Box(-0.204f, -0.450f, 0.308f, 0.487f),
             Pose.HAPPY to Box(-0.302f, -0.445f, 0.271f, 0.495f),
             Pose.SIT to Box(-0.205f, -0.424f, 0.193f, 0.453f),
             Pose.SLEEP to Box(-0.221f, -0.365f, 0.224f, 0.365f),
@@ -147,7 +147,7 @@ object Look {
             Pose.POKE to Box(-0.206f, -0.456f, 0.190f, 0.474f),
             Pose.BONK to Box(-0.286f, -0.438f, 0.258f, 0.474f),
             Pose.FLUNG to Box(-0.346f, -0.370f, 0.346f, 0.372f),
-            Pose.BLINK to Box(-0.201f, -0.461f, 0.214f, 0.474f),
+            Pose.BLINK to Box(-0.203f, -0.450f, 0.203f, 0.487f),
             Pose.DANCE1 to Box(-0.182f, -0.448f, 0.271f, 0.492f),
             Pose.DANCE2 to Box(-0.271f, -0.453f, 0.193f, 0.492f)
         )
