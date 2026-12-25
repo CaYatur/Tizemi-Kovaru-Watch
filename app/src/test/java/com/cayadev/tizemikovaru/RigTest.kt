@@ -1,0 +1,70 @@
+package com.cayadev.tizemikovaru
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import kotlin.math.abs
+
+/** The Kotlin skeleton against matrices written by the author's own JavaScript code for the same stances. */
+class RigTest {
+
+    private fun model(hero: Hero) = Model3D(ByteBuffer.wrap(File("src/main/assets/3d/${hero.id}.tk3d").readBytes()))
+    private val poses = mapOf("y_idle" to Pose.IDLE, "y_walk1" to Pose.WALK1, "y_sit" to Pose.SIT, "y_held" to Pose.HELD, "y_sleep" to Pose.SLEEP)
+
+    @Test fun `every bone is where the original puts it`() {
+        for (hero in Hero.values()) {
+            val m = model(hero)
+            val b = ByteBuffer.wrap(File("src/test/resources/${hero.id}-kemik.bin").readBytes()).order(ByteOrder.LITTLE_ENDIAN)
+            repeat(b.int) {
+                val name = String(ByteArray(b.get().toInt()).also { a -> b.get(a) })
+                val physics = b.get().toInt() == 1
+                val yaw = b.float
+                val real = FloatArray(m.joints.size * 16) { b.float }
+                val small = FloatArray(m.joints.size * 16) { b.float }
+                val rig = Rig(m, hero)
+                rig.apply(Moves3D.stances.getValue(poses.getValue(name)), yaw)
+                if (physics) repeat(40) { rig.physics(1f / 60f) }
+                val out = FloatArray(m.joints.size * 12)
+                for ((want, chibi) in listOf(real to false, small to true)) {
+                    rig.matrices(chibi, out)
+                    for ((i, j) in m.joints.withIndex()) {
+                        val loose = j.name.startsWith("etek") || j.name.startsWith("kuyruk") || j.name.startsWith("sacYan")
+                        if (loose && !physics) continue
+                        for (r in 0..2) for (c in 0..3)
+                            assertEquals("$hero $name ${j.name} small=$chibi [$r,$c]", want[i * 16 + c * 4 + r], out[i * 12 + r * 4 + c], if (loose) 0.01f else 0.002f)
+                    }
+                }
+            }
+        }
+    }
+
+    @Test fun `the models are complete and light enough`() {
+        for (hero in Hero.values()) {
+            val m = model(hero)
+            assertTrue(m.indexCount / 3 in 40_000..80_000)
+            assertEquals(m.indexCount, m.draws.sumOf { it.count })
+            val top = (0 until m.indexCount).maxOf { m.indices.getShort(it * 2).toInt() and 0xFFFF }
+            assertEquals(m.vertexCount - 1, top)
+            for (d in m.draws) assertTrue(d.material in Model3D.MATERIALS.indices && d.extra in Model3D.EXTRAS.indices)
+        }
+    }
+
+    @Test fun `hair and skirt come to rest and never blow up`() {
+        for (hero in Hero.values()) {
+            val m = model(hero)
+            val rig = Rig(m, hero)
+            val s = Stance()
+            val out = FloatArray(m.joints.size * 12)
+            repeat(900) {
+                s.mix(Moves3D.stances.getValue(Pose.values()[it / 20 % Pose.values().size]), 0.3f)
+                rig.apply(s, (it % 60 - 30) / 8f)
+                rig.physics(if (it % 50 == 0) 1f else 0.033f)
+                rig.matrices(it % 2 == 0, out)
+                for (v in out) assertTrue("$hero frame $it: $v", v.isFinite() && abs(v) < 12f)
+            }
+        }
+    }
+}
