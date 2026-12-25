@@ -1,0 +1,428 @@
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/java/com/cayadev/tizemikovaru/MainActivity.kt:679: Warning: The id R.id.raceScore has already been looked up in this method; possible cut & paste error? [CutPasteId]
+        findViewById<TextView>(R.id.raceScore).text =
+        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    /home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/java/com/cayadev/tizemikovaru/MainActivity.kt:678: First usage here
+
+   Explanation for issues of type "CutPasteId":
+   This lint check looks for cases where you have cut & pasted calls to
+   findViewById but have forgotten to update the R.id field. It's possible
+   that your code is simply (redundantly) looking up the field repeatedly, but
+   lint cannot distinguish that from a case where you for example want to
+   initialize fields prev and next and you cut & pasted
+   findViewById(R.id.prev) and forgot to update the second initialization to
+   R.id.next.
+
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/AndroidManifest.xml:38: Warning: Redundant label can be removed [RedundantLabel]
+            android:label="@string/app_name">
+            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+   Explanation for issues of type "RedundantLabel":
+   When an activity does not have a label attribute, it will use the one from
+   the application tag. Since the application has already specified the same
+   label, the label on this activity can be omitted.
+
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/build.gradle.kts:51: Warning: A newer version of androidx.wear.tiles:tiles than 1.4.1 is available: 1.6.2 [GradleDependency]
+    implementation("androidx.wear.tiles:tiles:1.4.1")
+                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/build.gradle.kts:52: Warning: A newer version of androidx.wear.protolayout:protolayout than 1.2.1 is available: 1.4.2 [GradleDependency]
+    implementation("androidx.wear.protolayout:protolayout:1.2.1")
+                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/build.gradle.kts:53: Warning: A newer version of androidx.concurrent:concurrent-futures than 1.2.0 is available: 1.3.0 [GradleDependency]
+    implementation("androidx.concurrent:concurrent-futures:1.2.0")
+                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+   Explanation for issues of type "GradleDependency":
+   This detector looks for usages of libraries where the version you are using
+   is not the current stable release. Using older versions is fine, and there
+   are cases where you deliberately want to stick with an older version.
+   However, you may simply not be aware that a more recent version is
+   available, and that is what this lint check helps find.
+
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/java/com/cayadev/tizemikovaru/MainActivity.kt:686: Warning: Use of this function is discouraged because resource reflection makes it harder to perform build optimizations and compile-time verification of code. It is much more efficient to retrieve resources by identifier (e.g. R.foo.bar) than by name (e.g. getIdentifier("bar", "foo", null)). [DiscouragedApi]
+            val id = resources.getIdentifier("portrait_${hero.id}_$outfit", "drawable", packageName)
+                               ~~~~~~~~~~~~~
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/java/com/cayadev/tizemikovaru/PetTileService.kt:55: Warning: Use of this function is discouraged because resource reflection makes it harder to perform build optimizations and compile-time verification of code. It is much more efficient to retrieve resources by identifier (e.g. R.foo.bar) than by name (e.g. getIdentifier("bar", "foo", null)). [DiscouragedApi]
+        val id = resources.getIdentifier(Look.drawableName(Prefs.lead(p), Prefs.outfit(p), pose), "drawable", packageName)
+                           ~~~~~~~~~~~~~
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/java/com/cayadev/tizemikovaru/SizePreviewView.kt:32: Warning: Use of this function is discouraged because resource reflection makes it harder to perform build optimizations and compile-time verification of code. It is much more efficient to retrieve resources by identifier (e.g. R.foo.bar) than by name (e.g. getIdentifier("bar", "foo", null)). [DiscouragedApi]
+            val id = resources.getIdentifier(Look.drawableName(it, outfit, Pose.IDLE), "drawable", context.packageName)
+                               ~~~~~~~~~~~~~
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/java/com/cayadev/tizemikovaru/Sprites.kt:28: Warning: Use of this function is discouraged because resource reflection makes it harder to perform build optimizations and compile-time verification of code. It is much more efficient to retrieve resources by identifier (e.g. R.foo.bar) than by name (e.g. getIdentifier("bar", "foo", null)). [DiscouragedApi]
+            val id = context.resources.getIdentifier(Look.drawableName(hero, outfit, pose), "drawable", context.packageName)
+                                       ~~~~~~~~~~~~~
+
+   Explanation for issues of type "DiscouragedApi":
+   Discouraged APIs are allowed and are not deprecated, but they may be unfit
+   for common use (e.g. due to slow performance or subtle behavior).
+
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/values/strings.xml:24: Warning: Formatting %d followed by words ("Kovaru"): This should probably be a plural rather than a string [PluralsCandidate]
+    <string name="race_score">Toy race: Tizemi %1$d : %2$d Kovaru</string>
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+   Explanation for issues of type "PluralsCandidate":
+   This lint check looks for potential errors in internationalization where
+   you have translated a message which involves a quantity and it looks like
+   other parts of the string may need grammatical changes.
+
+   For example, rather than something like this:
+     <string name="try_again">Try again in %d seconds.</string>
+   you should be using a plural:
+      <plurals name="try_again">
+           <item quantity="one">Try again in %d second</item>
+           <item quantity="other">Try again in %d seconds</item>
+       </plurals>
+   This will ensure that in other languages the right set of translations are
+   provided for the different quantity classes.
+
+   (This check depends on some heuristics, so it may not accurately determine
+   whether a string really should be a quantity. You can use tools:ignore to
+   filter out false positives.
+
+   https://developer.android.com/guide/topics/resources/string-resource.html#Plurals
+
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/java/com/cayadev/tizemikovaru/MainActivity.kt:499: Warning: Unnecessary; SDK_INT is always >= 30 [ObsoleteSdkInt]
+                if (android.os.Build.VERSION.SDK_INT >= 30) {
+                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/java/com/cayadev/tizemikovaru/MainActivity.kt:625: Warning: Unnecessary; SDK_INT is always >= 30 [ObsoleteSdkInt]
+                if (android.os.Build.VERSION.SDK_INT >= 30) {
+                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/java/com/cayadev/tizemikovaru/PetAccessibilityService.kt:401: Warning: Unnecessary; SDK_INT is always >= 30 [ObsoleteSdkInt]
+        if (!isRoundScreen && Build.VERSION.SDK_INT >= 30) {
+                              ~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/java/com/cayadev/tizemikovaru/PetAccessibilityService.kt:563: Warning: Unnecessary; SDK_INT is always >= 30 [ObsoleteSdkInt]
+        if (Build.VERSION.SDK_INT >= 28) {
+            ~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/java/com/cayadev/tizemikovaru/PetAccessibilityService.kt:974: Warning: Unnecessary; SDK_INT is always >= 30 [ObsoleteSdkInt]
+            (Build.VERSION.SDK_INT >= 28 && d.state == Display.STATE_ON_SUSPEND && power.isInteractive)
+             ~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/mipmap-anydpi-v26: Warning: This folder configuration (v26) is unnecessary; minSdkVersion is 30. Merge all the resources in this folder into mipmap-anydpi. [ObsoleteSdkInt]
+
+   Explanation for issues of type "ObsoleteSdkInt":
+   This check flags version checks that are not necessary, because the
+   minSdkVersion (or surrounding known API level) is already at least as high
+   as the version checked for.
+
+   Similarly, it also looks for resources in -vNN folders, such as values-v14
+   where the version qualifier is less than or equal to the minSdkVersion,
+   where the contents should be merged into the best folder.
+
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/layout/activity_main.xml:8: Warning: Possible overdraw: Root element paints background #FF000000 with a theme that also paints a background (inferred theme is @style/Theme.TizemiKovaru) [Overdraw]
+    android:background="#FF000000"
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+   Explanation for issues of type "Overdraw":
+   If you set a background drawable on a root view, then you should use a
+   custom theme where the theme background is null. Otherwise, the theme
+   background will be painted first, only to have your custom background
+   completely cover it; this is called "overdraw".
+
+   NOTE: This detector relies on figuring out which layouts are associated
+   with which activities based on scanning the Java code, and it's currently
+   doing that using an inexact pattern matching algorithm. Therefore, it can
+   incorrectly conclude which activity the layout is associated with and then
+   wrongly complain that a background-theme is hidden.
+
+   If you want your custom background on multiple pages, then you should
+   consider making a custom theme with your custom background and just using
+   that theme instead of a root element background.
+
+   Of course it's possible that your custom drawable is translucent and you
+   want it to be mixed with the background. However, you will get better
+   performance if you pre-mix the background with your drawable and use that
+   resulting image or color as a custom theme background instead.
+
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/kovaru_altin_blink.webp: Warning: The resource R.drawable.kovaru_altin_blink appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/kovaru_altin_bonk.webp: Warning: The resource R.drawable.kovaru_altin_bonk appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/kovaru_altin_dance1.webp: Warning: The resource R.drawable.kovaru_altin_dance1 appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/kovaru_altin_dance2.webp: Warning: The resource R.drawable.kovaru_altin_dance2 appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/kovaru_altin_flung.webp: Warning: The resource R.drawable.kovaru_altin_flung appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/kovaru_altin_grab.webp: Warning: The resource R.drawable.kovaru_altin_grab appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/kovaru_altin_happy.webp: Warning: The resource R.drawable.kovaru_altin_happy appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/kovaru_altin_held.webp: Warning: The resource R.drawable.kovaru_altin_held appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/kovaru_altin_idle.webp: Warning: The resource R.drawable.kovaru_altin_idle appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/kovaru_altin_poke.webp: Warning: The resource R.drawable.kovaru_altin_poke appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/kovaru_altin_push.webp: Warning: The resource R.drawable.kovaru_altin_push appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/kovaru_altin_sit.webp: Warning: The resource R.drawable.kovaru_altin_sit appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/kovaru_altin_sleep.webp: Warning: The resource R.drawable.kovaru_altin_sleep appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/kovaru_altin_walk1.webp: Warning: The resource R.drawable.kovaru_altin_walk1 appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/kovaru_altin_walk2.webp: Warning: The resource R.drawable.kovaru_altin_walk2 appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/kovaru_altin_wave.webp: Warning: The resource R.drawable.kovaru_altin_wave appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/kovaru_gece_blink.webp: Warning: The resource R.drawable.kovaru_gece_blink appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/kovaru_gece_bonk.webp: Warning: The resource R.drawable.kovaru_gece_bonk appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/kovaru_gece_dance1.webp: Warning: The resource R.drawable.kovaru_gece_dance1 appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/kovaru_gece_dance2.webp: Warning: The resource R.drawable.kovaru_gece_dance2 appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/kovaru_gece_flung.webp: Warning: The resource R.drawable.kovaru_gece_flung appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/kovaru_gece_grab.webp: Warning: The resource R.drawable.kovaru_gece_grab appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/kovaru_gece_happy.webp: Warning: The resource R.drawable.kovaru_gece_happy appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/kovaru_gece_held.webp: Warning: The resource R.drawable.kovaru_gece_held appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/kovaru_gece_idle.webp: Warning: The resource R.drawable.kovaru_gece_idle appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/kovaru_gece_poke.webp: Warning: The resource R.drawable.kovaru_gece_poke appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/kovaru_gece_push.webp: Warning: The resource R.drawable.kovaru_gece_push appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/kovaru_gece_sit.webp: Warning: The resource R.drawable.kovaru_gece_sit appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/kovaru_gece_sleep.webp: Warning: The resource R.drawable.kovaru_gece_sleep appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/kovaru_gece_walk1.webp: Warning: The resource R.drawable.kovaru_gece_walk1 appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/kovaru_gece_walk2.webp: Warning: The resource R.drawable.kovaru_gece_walk2 appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/kovaru_gece_wave.webp: Warning: The resource R.drawable.kovaru_gece_wave appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/kovaru_gunduz_blink.webp: Warning: The resource R.drawable.kovaru_gunduz_blink appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/kovaru_gunduz_bonk.webp: Warning: The resource R.drawable.kovaru_gunduz_bonk appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/kovaru_gunduz_dance1.webp: Warning: The resource R.drawable.kovaru_gunduz_dance1 appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/kovaru_gunduz_dance2.webp: Warning: The resource R.drawable.kovaru_gunduz_dance2 appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/kovaru_gunduz_flung.webp: Warning: The resource R.drawable.kovaru_gunduz_flung appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/kovaru_gunduz_grab.webp: Warning: The resource R.drawable.kovaru_gunduz_grab appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/kovaru_gunduz_happy.webp: Warning: The resource R.drawable.kovaru_gunduz_happy appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/kovaru_gunduz_held.webp: Warning: The resource R.drawable.kovaru_gunduz_held appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/kovaru_gunduz_idle.webp: Warning: The resource R.drawable.kovaru_gunduz_idle appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/kovaru_gunduz_poke.webp: Warning: The resource R.drawable.kovaru_gunduz_poke appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/kovaru_gunduz_push.webp: Warning: The resource R.drawable.kovaru_gunduz_push appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/kovaru_gunduz_sit.webp: Warning: The resource R.drawable.kovaru_gunduz_sit appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/kovaru_gunduz_sleep.webp: Warning: The resource R.drawable.kovaru_gunduz_sleep appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/kovaru_gunduz_walk1.webp: Warning: The resource R.drawable.kovaru_gunduz_walk1 appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/kovaru_gunduz_walk2.webp: Warning: The resource R.drawable.kovaru_gunduz_walk2 appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/kovaru_gunduz_wave.webp: Warning: The resource R.drawable.kovaru_gunduz_wave appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/kovaru_neon_blink.webp: Warning: The resource R.drawable.kovaru_neon_blink appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/kovaru_neon_bonk.webp: Warning: The resource R.drawable.kovaru_neon_bonk appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/kovaru_neon_dance1.webp: Warning: The resource R.drawable.kovaru_neon_dance1 appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/kovaru_neon_dance2.webp: Warning: The resource R.drawable.kovaru_neon_dance2 appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/kovaru_neon_flung.webp: Warning: The resource R.drawable.kovaru_neon_flung appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/kovaru_neon_grab.webp: Warning: The resource R.drawable.kovaru_neon_grab appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/kovaru_neon_happy.webp: Warning: The resource R.drawable.kovaru_neon_happy appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/kovaru_neon_held.webp: Warning: The resource R.drawable.kovaru_neon_held appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/kovaru_neon_idle.webp: Warning: The resource R.drawable.kovaru_neon_idle appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/kovaru_neon_poke.webp: Warning: The resource R.drawable.kovaru_neon_poke appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/kovaru_neon_push.webp: Warning: The resource R.drawable.kovaru_neon_push appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/kovaru_neon_sit.webp: Warning: The resource R.drawable.kovaru_neon_sit appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/kovaru_neon_sleep.webp: Warning: The resource R.drawable.kovaru_neon_sleep appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/kovaru_neon_walk1.webp: Warning: The resource R.drawable.kovaru_neon_walk1 appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/kovaru_neon_walk2.webp: Warning: The resource R.drawable.kovaru_neon_walk2 appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/kovaru_neon_wave.webp: Warning: The resource R.drawable.kovaru_neon_wave appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/kovaru_sahne_blink.webp: Warning: The resource R.drawable.kovaru_sahne_blink appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/kovaru_sahne_bonk.webp: Warning: The resource R.drawable.kovaru_sahne_bonk appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/kovaru_sahne_dance1.webp: Warning: The resource R.drawable.kovaru_sahne_dance1 appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/kovaru_sahne_dance2.webp: Warning: The resource R.drawable.kovaru_sahne_dance2 appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/kovaru_sahne_flung.webp: Warning: The resource R.drawable.kovaru_sahne_flung appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/kovaru_sahne_grab.webp: Warning: The resource R.drawable.kovaru_sahne_grab appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/kovaru_sahne_happy.webp: Warning: The resource R.drawable.kovaru_sahne_happy appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/kovaru_sahne_held.webp: Warning: The resource R.drawable.kovaru_sahne_held appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/kovaru_sahne_idle.webp: Warning: The resource R.drawable.kovaru_sahne_idle appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/kovaru_sahne_poke.webp: Warning: The resource R.drawable.kovaru_sahne_poke appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/kovaru_sahne_push.webp: Warning: The resource R.drawable.kovaru_sahne_push appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/kovaru_sahne_sit.webp: Warning: The resource R.drawable.kovaru_sahne_sit appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/kovaru_sahne_sleep.webp: Warning: The resource R.drawable.kovaru_sahne_sleep appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/kovaru_sahne_walk1.webp: Warning: The resource R.drawable.kovaru_sahne_walk1 appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/kovaru_sahne_walk2.webp: Warning: The resource R.drawable.kovaru_sahne_walk2 appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/kovaru_sahne_wave.webp: Warning: The resource R.drawable.kovaru_sahne_wave appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/portrait_kovaru_altin.webp: Warning: The resource R.drawable.portrait_kovaru_altin appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/portrait_kovaru_gece.webp: Warning: The resource R.drawable.portrait_kovaru_gece appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/portrait_kovaru_gunduz.webp: Warning: The resource R.drawable.portrait_kovaru_gunduz appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/portrait_kovaru_neon.webp: Warning: The resource R.drawable.portrait_kovaru_neon appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/portrait_kovaru_sahne.webp: Warning: The resource R.drawable.portrait_kovaru_sahne appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/portrait_tizemi_altin.webp: Warning: The resource R.drawable.portrait_tizemi_altin appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/portrait_tizemi_gece.webp: Warning: The resource R.drawable.portrait_tizemi_gece appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/portrait_tizemi_gunduz.webp: Warning: The resource R.drawable.portrait_tizemi_gunduz appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/portrait_tizemi_neon.webp: Warning: The resource R.drawable.portrait_tizemi_neon appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/portrait_tizemi_sahne.webp: Warning: The resource R.drawable.portrait_tizemi_sahne appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/tizemi_altin_blink.webp: Warning: The resource R.drawable.tizemi_altin_blink appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/tizemi_altin_bonk.webp: Warning: The resource R.drawable.tizemi_altin_bonk appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/tizemi_altin_dance1.webp: Warning: The resource R.drawable.tizemi_altin_dance1 appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/tizemi_altin_dance2.webp: Warning: The resource R.drawable.tizemi_altin_dance2 appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/tizemi_altin_flung.webp: Warning: The resource R.drawable.tizemi_altin_flung appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/tizemi_altin_grab.webp: Warning: The resource R.drawable.tizemi_altin_grab appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/tizemi_altin_happy.webp: Warning: The resource R.drawable.tizemi_altin_happy appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/tizemi_altin_held.webp: Warning: The resource R.drawable.tizemi_altin_held appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/tizemi_altin_idle.webp: Warning: The resource R.drawable.tizemi_altin_idle appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/tizemi_altin_poke.webp: Warning: The resource R.drawable.tizemi_altin_poke appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/tizemi_altin_push.webp: Warning: The resource R.drawable.tizemi_altin_push appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/tizemi_altin_sit.webp: Warning: The resource R.drawable.tizemi_altin_sit appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/tizemi_altin_sleep.webp: Warning: The resource R.drawable.tizemi_altin_sleep appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/tizemi_altin_walk1.webp: Warning: The resource R.drawable.tizemi_altin_walk1 appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/tizemi_altin_walk2.webp: Warning: The resource R.drawable.tizemi_altin_walk2 appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/tizemi_altin_wave.webp: Warning: The resource R.drawable.tizemi_altin_wave appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/tizemi_gece_blink.webp: Warning: The resource R.drawable.tizemi_gece_blink appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/tizemi_gece_bonk.webp: Warning: The resource R.drawable.tizemi_gece_bonk appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/tizemi_gece_dance1.webp: Warning: The resource R.drawable.tizemi_gece_dance1 appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/tizemi_gece_dance2.webp: Warning: The resource R.drawable.tizemi_gece_dance2 appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/tizemi_gece_flung.webp: Warning: The resource R.drawable.tizemi_gece_flung appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/tizemi_gece_grab.webp: Warning: The resource R.drawable.tizemi_gece_grab appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/tizemi_gece_happy.webp: Warning: The resource R.drawable.tizemi_gece_happy appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/tizemi_gece_held.webp: Warning: The resource R.drawable.tizemi_gece_held appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/tizemi_gece_idle.webp: Warning: The resource R.drawable.tizemi_gece_idle appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/tizemi_gece_poke.webp: Warning: The resource R.drawable.tizemi_gece_poke appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/tizemi_gece_push.webp: Warning: The resource R.drawable.tizemi_gece_push appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/tizemi_gece_sit.webp: Warning: The resource R.drawable.tizemi_gece_sit appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/tizemi_gece_sleep.webp: Warning: The resource R.drawable.tizemi_gece_sleep appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/tizemi_gece_walk1.webp: Warning: The resource R.drawable.tizemi_gece_walk1 appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/tizemi_gece_walk2.webp: Warning: The resource R.drawable.tizemi_gece_walk2 appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/tizemi_gece_wave.webp: Warning: The resource R.drawable.tizemi_gece_wave appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/tizemi_gunduz_blink.webp: Warning: The resource R.drawable.tizemi_gunduz_blink appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/tizemi_gunduz_bonk.webp: Warning: The resource R.drawable.tizemi_gunduz_bonk appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/tizemi_gunduz_dance1.webp: Warning: The resource R.drawable.tizemi_gunduz_dance1 appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/tizemi_gunduz_dance2.webp: Warning: The resource R.drawable.tizemi_gunduz_dance2 appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/tizemi_gunduz_flung.webp: Warning: The resource R.drawable.tizemi_gunduz_flung appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/tizemi_gunduz_grab.webp: Warning: The resource R.drawable.tizemi_gunduz_grab appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/tizemi_gunduz_happy.webp: Warning: The resource R.drawable.tizemi_gunduz_happy appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/tizemi_gunduz_held.webp: Warning: The resource R.drawable.tizemi_gunduz_held appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/tizemi_gunduz_idle.webp: Warning: The resource R.drawable.tizemi_gunduz_idle appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/tizemi_gunduz_poke.webp: Warning: The resource R.drawable.tizemi_gunduz_poke appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/tizemi_gunduz_push.webp: Warning: The resource R.drawable.tizemi_gunduz_push appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/tizemi_gunduz_sit.webp: Warning: The resource R.drawable.tizemi_gunduz_sit appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/tizemi_gunduz_sleep.webp: Warning: The resource R.drawable.tizemi_gunduz_sleep appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/tizemi_gunduz_walk1.webp: Warning: The resource R.drawable.tizemi_gunduz_walk1 appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/tizemi_gunduz_walk2.webp: Warning: The resource R.drawable.tizemi_gunduz_walk2 appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/tizemi_gunduz_wave.webp: Warning: The resource R.drawable.tizemi_gunduz_wave appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/tizemi_neon_blink.webp: Warning: The resource R.drawable.tizemi_neon_blink appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/tizemi_neon_bonk.webp: Warning: The resource R.drawable.tizemi_neon_bonk appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/tizemi_neon_dance1.webp: Warning: The resource R.drawable.tizemi_neon_dance1 appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/tizemi_neon_dance2.webp: Warning: The resource R.drawable.tizemi_neon_dance2 appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/tizemi_neon_flung.webp: Warning: The resource R.drawable.tizemi_neon_flung appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/tizemi_neon_grab.webp: Warning: The resource R.drawable.tizemi_neon_grab appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/tizemi_neon_happy.webp: Warning: The resource R.drawable.tizemi_neon_happy appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/tizemi_neon_held.webp: Warning: The resource R.drawable.tizemi_neon_held appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/tizemi_neon_idle.webp: Warning: The resource R.drawable.tizemi_neon_idle appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/tizemi_neon_poke.webp: Warning: The resource R.drawable.tizemi_neon_poke appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/tizemi_neon_push.webp: Warning: The resource R.drawable.tizemi_neon_push appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/tizemi_neon_sit.webp: Warning: The resource R.drawable.tizemi_neon_sit appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/tizemi_neon_sleep.webp: Warning: The resource R.drawable.tizemi_neon_sleep appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/tizemi_neon_walk1.webp: Warning: The resource R.drawable.tizemi_neon_walk1 appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/tizemi_neon_walk2.webp: Warning: The resource R.drawable.tizemi_neon_walk2 appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/tizemi_neon_wave.webp: Warning: The resource R.drawable.tizemi_neon_wave appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/tizemi_sahne_blink.webp: Warning: The resource R.drawable.tizemi_sahne_blink appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/tizemi_sahne_bonk.webp: Warning: The resource R.drawable.tizemi_sahne_bonk appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/tizemi_sahne_dance1.webp: Warning: The resource R.drawable.tizemi_sahne_dance1 appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/tizemi_sahne_dance2.webp: Warning: The resource R.drawable.tizemi_sahne_dance2 appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/tizemi_sahne_flung.webp: Warning: The resource R.drawable.tizemi_sahne_flung appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/tizemi_sahne_grab.webp: Warning: The resource R.drawable.tizemi_sahne_grab appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/tizemi_sahne_happy.webp: Warning: The resource R.drawable.tizemi_sahne_happy appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/tizemi_sahne_held.webp: Warning: The resource R.drawable.tizemi_sahne_held appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/tizemi_sahne_idle.webp: Warning: The resource R.drawable.tizemi_sahne_idle appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/tizemi_sahne_poke.webp: Warning: The resource R.drawable.tizemi_sahne_poke appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/tizemi_sahne_push.webp: Warning: The resource R.drawable.tizemi_sahne_push appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/tizemi_sahne_sit.webp: Warning: The resource R.drawable.tizemi_sahne_sit appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/tizemi_sahne_walk1.webp: Warning: The resource R.drawable.tizemi_sahne_walk1 appears to be unused [UnusedResources]
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/drawable-nodpi/tizemi_sahne_walk2.webp: Warning: The resource R.drawable.tizemi_sahne_walk2 appears to be unused [UnusedResources]
+
+   Explanation for issues of type "UnusedResources":
+   Unused resources make applications larger and slow down builds.
+
+
+   The unused resource check can ignore tests. If you want to include
+   resources that are only referenced from tests, consider packaging them in a
+   test source set instead.
+
+   You can include test sources in the unused resource check by setting the
+   system property lint.unused-resources.include-tests =true, and to exclude
+   them (usually for performance reasons), use
+   lint.unused-resources.exclude-tests =true.
+   ,
+
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/layout/activity_main.xml:882: Warning: activity_main.xml has more than 80 views, bad for performance [TooManyViews]
+                <LinearLayout
+                 ~~~~~~~~~~~~
+
+   Explanation for issues of type "TooManyViews":
+   Using too many views in a single layout is bad for performance. Consider
+   using compound drawables or other tricks for reducing the number of views
+   in this layout.
+
+   The maximum view count defaults to 80 but can be configured with the
+   environment variable ANDROID_LINT_MAX_VIEW_COUNT.
+
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml:2: Warning: The application adaptive icon is missing a monochrome tag [MonochromeLauncherIcon]
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+^
+
+   Explanation for issues of type "MonochromeLauncherIcon":
+   If android:roundIcon and android:icon are both in your manifest, you must
+   either remove the reference to android:roundIcon if it is not needed; or,
+   supply the monochrome icon in the drawable defined by the android:roundIcon
+   and android:icon attribute.
+
+   For example, if android:roundIcon and android:icon are both in the
+   manifest, a launcher might choose to use android:roundIcon over
+   android:icon to display the adaptive app icon. Therefore, your themed
+   application iconwill not show if your monochrome attribute is not also
+   specified in android:roundIcon.
+
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/AndroidManifest.xml:108: Warning: Tiles need a preview asset in both drawable-round and drawable [SquareAndRoundTilePreviews]
+                android:resource="@drawable/tile_preview" />
+                                  ~~~~~~~~~~~~~~~~~~~~~~
+
+   Explanation for issues of type "SquareAndRoundTilePreviews":
+   Tile projects should specify preview resources for different screen shapes.
+   The preview resource is specified in the manifest under tile service. And
+   you have to make sure they have resources for different screen shapes.
+
+   https://developer.android.com/design/ui/wear/guides/surfaces/tiles#tile-previews
+
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/AndroidManifest.xml:35: Warning: Set taskAffinity for Wear activities to make them appear correctly in recents [WearRecents]
+        <activity
+        ^
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/java/com/cayadev/tizemikovaru/MainActivity.kt:93: Warning: Avoid using FLAG_ACTIVITY_NEW_TASK and FLAG_ACTIVITY_CLEAR_TOP [WearRecents]
+                startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                                                                                             ~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/java/com/cayadev/tizemikovaru/MainActivity.kt:845: Warning: Avoid using FLAG_ACTIVITY_NEW_TASK and FLAG_ACTIVITY_CLEAR_TOP [WearRecents]
+                    startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                                                                                                         ~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/java/com/cayadev/tizemikovaru/PetQuickSettingsTile.kt:50: Warning: Avoid using FLAG_ACTIVITY_NEW_TASK and FLAG_ACTIVITY_CLEAR_TOP [WearRecents]
+        val i = Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                                                       ~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/java/com/cayadev/tizemikovaru/ToggleActivity.kt:29: Warning: Avoid using FLAG_ACTIVITY_NEW_TASK and FLAG_ACTIVITY_CLEAR_TOP [WearRecents]
+            startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                                                                                 ~~~~~~~~~~~~~~~~~~~~~~
+
+   Explanation for issues of type "WearRecents":
+   In recents, correctly represent your app's activities, consistent with
+   device implementation.
+
+   https://developer.android.com/training/wearables/apps/launcher
+
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/layout/activity_main.xml:47: Warning: Avoid using sizes smaller than 11sp: 10sp [SmallSp]
+                android:textSize="10sp" />
+                ~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/res/layout/activity_main.xml:1879: Warning: Avoid using sizes smaller than 11sp: 9sp [SmallSp]
+            android:textSize="9sp" />
+            ~~~~~~~~~~~~~~~~~~~~~~
+
+   Explanation for issues of type "SmallSp":
+   Avoid using sizes smaller than 11sp.
+
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/java/com/cayadev/tizemikovaru/MainActivity.kt:544: Warning: Custom view anonymous class overrides onTouchEvent but not performClick [ClickableViewAccessibility]
+            override fun onTouchEvent(e: android.view.MotionEvent): Boolean {
+                         ~~~~~~~~~~~~
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/java/com/cayadev/tizemikovaru/MainActivity.kt:734: Warning: Custom view `SeekBar` has setOnTouchListener called on it but does not override performClick [ClickableViewAccessibility]
+        slider.setOnTouchListener { v, e ->
+        ^
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/java/com/cayadev/tizemikovaru/MainActivity.kt:734: Warning: onTouch lambda should call View#performClick when a click is detected [ClickableViewAccessibility]
+        slider.setOnTouchListener { v, e ->
+                                  ^
+
+   Explanation for issues of type "ClickableViewAccessibility":
+   If a View that overrides onTouchEvent or uses an OnTouchListener does not
+   also implement performClick and call it when clicks are detected, the View
+   may not handle accessibility actions properly. Logic handling the click
+   actions should ideally be placed in View#performClick as some accessibility
+   services invoke performClick when a click action should occur.
+
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/java/com/cayadev/tizemikovaru/MainActivity.kt:87: Warning: Do not concatenate text displayed with setText. Use resource string with placeholders. [SetTextI18n]
+            if (!vn.isNullOrEmpty()) findViewById<TextView>(R.id.versionTag).text = "v$vn"
+                                                                                    ~~~~~~
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/java/com/cayadev/tizemikovaru/MainActivity.kt:396: Warning: Do not concatenate text displayed with setText. Use resource string with placeholders. [SetTextI18n]
+            b.text = getString(R.string.qa_focus_stop) + "\n" + String.format(java.util.Locale.US, "%02d:%02d", rem / 60L, rem % 60L)
+                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/Tizemi-Kovaru-Watch/Tizemi-Kovaru-Watch/app/src/main/java/com/cayadev/tizemikovaru/MainActivity.kt:396: Warning: Do not concatenate text displayed with setText. Use resource string with placeholders. [SetTextI18n]
+            b.text = getString(R.string.qa_focus_stop) + "\n" + String.format(java.util.Locale.US, "%02d:%02d", rem / 60L, rem % 60L)
+                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+   Explanation for issues of type "SetTextI18n":
+   When calling TextView#setText
+   * Never call Number#toString() to format numbers; it will not handle
+   fraction separators and locale-specific digits properly. Consider using
+   String#format with proper format specifications (%d or %f) instead.
+   * Do not pass a string literal (e.g. "Hello") to display text. Hardcoded
+   text can not be properly translated to other languages. Consider using
+   Android resource strings instead.
+   * Do not build messages by concatenating text chunks. Such messages can not
+   be properly translated.
+
+   https://developer.android.com/guide/topics/resources/localization.html
+
+0 errors, 201 warnings
