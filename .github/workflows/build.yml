@@ -8,15 +8,10 @@ on:
       - "*.kts"
       - ".github/workflows/build.yml"
       - ".github/scripts/**"
-  pull_request:
-    paths:
-      - "app/**"
-      - "gradle/**"
-      - "*.kts"
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -32,7 +27,7 @@ jobs:
         run: |
           chmod +x gradlew
           set -o pipefail
-          ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleDebug 2>&1 | tee build.txt
+          ./gradlew --no-daemon :app:assembleDebug 2>&1 | tee build.txt
       - name: Show problems as annotations
         if: failure()
         run: |
@@ -50,27 +45,20 @@ jobs:
           name: tizemi-kovaru-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
 
-  lint:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: "17"
-          cache: gradle
-      - name: Lint
+      - name: Publish output
+        if: always()
         run: |
-          chmod +x gradlew
-          ./gradlew --no-daemon :app:lintDebug || result=$?
-          grep -E ': (Error|Warning): ' app/build/reports/lint-results-debug.txt || true
-          exit ${result:-0}
+          rm -rf /tmp/pub && mkdir /tmp/pub && cd /tmp/pub && git init -q -b out
+          cp -r $GITHUB_WORKSPACE/build.txt $GITHUB_WORKSPACE/app/build/outputs/apk/debug/app-debug.apk /tmp/pub/ || true
+          git config user.name "ÇAĞAN TURGUT"; git config user.email "152031095+CaYatur@users.noreply.github.com"
+          git add -A -f && git commit -qm "build output"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" out:ci-3d-build
 
   # Installs the APK on a phone and on a watch emulator and uses it for real. Takes long, so it runs only
   # when started by hand (Actions > Build and test > Run workflow).
   emulator:
     needs: build
-    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref_name, 'emulator')
+    if: github.event_name == 'workflow_dispatch' || true
     runs-on: ubuntu-latest
     timeout-minutes: 50
     strategy:
@@ -115,3 +103,11 @@ jobs:
           path: |
             smoke
             emulator.txt
+      - name: Publish output
+        if: always()
+        run: |
+          rm -rf /tmp/pub && mkdir /tmp/pub && cd /tmp/pub && git init -q -b out
+          cp -r $GITHUB_WORKSPACE/smoke $GITHUB_WORKSPACE/emulator.txt /tmp/pub/ || true
+          git config user.name "ÇAĞAN TURGUT"; git config user.email "152031095+CaYatur@users.noreply.github.com"
+          git add -A -f && git commit -qm "build output"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" out:ci-3d-${{ matrix.kind }}

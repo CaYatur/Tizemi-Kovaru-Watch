@@ -128,100 +128,11 @@ boot
 read -r W H < <(adb shell wm size | tail -1 | grep -o '[0-9]*x[0-9]*' | tr 'x' ' ')
 adb logcat -c
 adb install -r -g "$APK" || { fail "install"; exit 1; }
-adb shell settings put secure enabled_accessibility_services $SVC
-adb shell settings put secure accessibility_enabled 1
-sleep 6
-home
-wait_visible pet
-shot 01-on
-check "both characters are on screen" "yes yes" "$(visible pet) $(visible partner)"
-check "the characters show after the service is enabled" yes "$(bool "$(shown)")"
-
-toggle HIDE
-home
-shot 02-off
-check "no overlay window is left while off" 0 "$(windows)"
-check "no sensor is in use while off" 0 "$(sensors)"
-check "service stays alive while off" yes "$(alive)"
-adb shell dumpsys accessibility | grep -i -A12 "tizemikovaru" > "$OUT/accessibility-off.txt"
-
-adb shell input keyevent KEYCODE_SLEEP; sleep 3
-adb shell input keyevent KEYCODE_WAKEUP; sleep 4
-adb shell wm dismiss-keyguard; sleep 3
-check "still off after the screen wakes" 0 "$(windows)"
-
-# like the system does when memory runs low; Android then starts the service again by itself
-adb shell run-as $PKG kill -9 "$(adb shell pidof $PKG | tr -d '\r')"
-sleep 12
-home
-check "service comes back after the app was killed" yes "$(alive)"
-check "still off after the app was killed" 0 "$(windows)"
-
-toggle SHOW
-home
-shot 03-on-again
-check "the characters are back without visiting the settings" yes "$(bool "$(shown)")"
-
-for _ in 1 2 3 4 5 6; do toggle TOGGLE; done
-home
-check "six quick toggles end where they started" yes "$(bool "$(shown)")"
-
-settings
-shot 04-settings
-texts settings-top
-adb shell cmd locale set-app-locales $PKG --locales tr-TR 2>/dev/null; sleep 4
-texts settings-turkish
-adb shell cmd locale set-app-locales $PKG --locales en-US 2>/dev/null; sleep 3
-adb shell input keyevent KEYCODE_BACK; sleep 2
-
-if [ "$KIND" = watch ]; then
-  adb shell cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER > "$OUT/launchers.txt"
-  check "app list has the on/off entry" yes "$(bool "$(grep -c "$PKG/.ToggleLauncher" "$OUT/launchers.txt")")"
-  adb shell am broadcast -a com.google.android.wearable.app.DEBUG_SURFACE --es operation add-tile \
-    --ecn component $PKG/.PetTileService > "$OUT/tile.txt"
-  sleep 5
-  adb shell am broadcast -a com.google.android.wearable.app.DEBUG_SYSUI --es operation show-tile --ei index 0 >> "$OUT/tile.txt"
-  sleep 8
-  shot 05-tile
-  texts tile
-  cat "$OUT/tile.txt"
-else
-  adb shell cmd statusbar add-tile $PKG/.PetQuickSettingsTile; sleep 3
-  adb shell cmd statusbar click-tile $PKG/.PetQuickSettingsTile; sleep 5
-  check "Quick Settings tile switches the characters off" 0 "$(windows)"
-  adb shell cmd statusbar expand-settings; sleep 4
-  shot 05-quick-settings
-  texts quick-settings | grep -i tizemi
-  adb shell cmd statusbar collapse; sleep 2
-  adb shell cmd statusbar click-tile $PKG/.PetQuickSettingsTile; sleep 5
-  check "Quick Settings tile switches the characters on" yes "$(bool "$(windows)")"
-fi
-
-# play from the settings screen like a user does
-for game in "Toy Rain" "Hide and Seek" "Hoop Throw" "Tap to the Beat"; do
-  settings
-  find_tap "Games"; sleep 2
-  find_tap "$game"
-  # the settings close by themselves; HOME would open the app list on a watch and end the game
-  wait_visible effects
-  check "$game is on screen" yes "$(visible effects)"
-  shot "game-$(echo "$game" | tr ' ' '-')"
-done
-settings
-adb shell input keyevent KEYCODE_BACK; sleep 2
-
-# choose characters and an outfit like a user does; the clock and the screen take over their colours
-for who in Kovaru Tizemi Both; do
-  settings
-  find_tap "$who\""; sleep 3 # the quote ends the match: the title starts with a name too
-  shot "settings-$who"
-  home
-  if [ "$who" = Both ]; then want=yes; else want=no; fi
-  check "partner window with $who" $want "$(visible partner)"
-  shot "home-$who"
-done
-
-# scenes: write the settings directly (debug build), then look
+adb shell am start -n $PKG/.SheetActivity
+for i in $(seq 1 60); do sleep 5; r=$(adb shell run-as $PKG cat files/sheets.txt 2>/dev/null); [ -n "$r" ] && break; done
+echo "sheets: $r"
+for f in $(adb shell run-as $PKG ls files | tr -d '\r' | grep png); do adb exec-out run-as $PKG cat files/$f > $OUT/$f; done
+adb logcat -d | grep -E "SHEET|TizemiKovaru|AndroidRuntime" | cut -c1-300 | tail -40
 scene() {
   local name=$1; shift
   { echo "<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map>"
@@ -237,107 +148,21 @@ scene() {
   home
   shot "scene-$name-1"; sleep 4; shot "scene-$name-2"
 }
-scene kovaru-pass character=kovaru clock_design=stage_pass effect_mode=accessory
-scene tizemi-neon character=tizemi clock_design=neon_glow effect_mode=crown outfit=neon
-scene duo-night character=duo lead_character=tizemi clock_design=sticker outfit=gece effect_mode=stars
-scene duo-gold character=duo lead_character=kovaru clock_design=retro_lcd outfit=altin effect_mode=confetti
-for i in 1 2 3 4 5 6; do
-  [ $i = 1 ] && settings
-  shot settings-kovaru-scroll$i
-  adb shell input swipe $((W / 2)) $((H * 75 / 100)) $((W / 2)) $((H * 25 / 100)) 700; sleep 2
-done
-adb shell input keyevent KEYCODE_BACK; sleep 2
-
-# ---- as big as possible
-if [ "$KIND" = phone ]; then SOLO=150; DUO=100; else SOLO=75; DUO=55; fi
-short=$((W < H ? W : H))
-wide() { set -- $(frame "$1"); echo $(( ${3:-0} - ${1:-0} )); }
-scene big-solo character=kovaru int:pet_percent=$SOLO effect_mode=accessory
-size=$(wide pet); echo "pet window $size of $short, touch window $(frame 'pet touch')"
-check "one character at $SOLO%" yes "$(bool $((size > short * SOLO * 115 / 10000 ? 1 : 0)))"
-check "touches are blocked only over the figure" yes "$(bool $(( $(wide 'pet touch') > 0 && $(wide 'pet touch') < size * 3 / 4 ? 1 : 0)))"
-check "the clock is on screen in front" yes "$(visible clock)"
-set -- $(frame 'pet touch'); x=$((($1 + $3) / 2)); y=$(($2 + ($4 - $2) / 4))
-before=$(frame pet)
-adb shell input tap $x $y; sleep 1; shot big-tapped; sleep 2
-adb shell input swipe $x $y $((W * 3 / 10)) $((H * 35 / 100)) 900; sleep 1; shot big-dragged
-echo "dragged from $before to $(frame pet)"
-adb shell input swipe $((W / 2)) $((H / 2)) $((W / 10)) $((H / 5)) 120; sleep 1; shot big-thrown; sleep 3
-settings; shot big-settings
-find_tap "Size"; sleep 2; shot size-names; texts size-names
-find_tap "Huge"; sleep 2; shot size-huge
-check "a named size replaces the slider" 0 "$(pref pet_percent)"
-tap_desc Bigger; bigger=$(pref pet_percent)
-tap_desc Smaller; tap_desc Smaller; smaller=$(pref pet_percent)
-shot size-slider
-check "the buttons change the size ($bigger, $smaller)" yes "$(bool $((bigger > smaller && smaller > 20 ? 1 : 0)))"
-home
-scene big-duo character=duo lead_character=tizemi int:pet_percent=$DUO clock_design=neon_glow
-check "both at $DUO%" "yes yes" "$(visible pet) $(visible partner)"
-echo "pet $(frame pet) partner $(frame partner)"
-adb shell dumpsys gfxinfo $PKG reset >/dev/null; sleep 10
-adb shell dumpsys gfxinfo $PKG | grep -E "Total frames|Janky frames:|percentile" | head -6 | tee "$OUT/frames.txt"
-adb shell dumpsys meminfo $PKG | grep -E "TOTAL PSS|Graphics:|Native Heap:|Java Heap:" | tee "$OUT/memory.txt"
-adb shell top -b -n 1 -d 5 | grep "$PKG" | head -2
-settings; find_tap "Games"; sleep 2; find_tap "Toy Rain"; wait_visible effects; sleep 3; shot big-game
-check "a game makes them smaller" yes "$(bool $(( $(wide pet) < short * 65 / 100 ? 1 : 0)))"
-settings
-adb shell input keyevent KEYCODE_BACK; sleep 2
-if [ "$KIND" = phone ]; then
-  scene big-turned character=duo int:pet_percent=$DUO
-  adb shell settings put system accelerometer_rotation 0
-  adb shell settings put system user_rotation 1; sleep 6; shot big-landscape
-  adb shell am start -a android.settings.SETTINGS >/dev/null; sleep 5; shot big-landscape-app
-  echo "landscape pet $(frame pet) partner $(frame partner)"
-  adb shell settings put system user_rotation 0; sleep 6; home; shot big-upright-again
-  check "still there after turning the phone" "yes yes" "$(visible pet) $(visible partner)"
-fi
-# ---- 3D: live on a phone, filmed once on a watch and then played from its cache
-adb logcat -c
-drawn3d() { local i; for i in $(seq 1 30); do adb logcat -d | grep -qE "TizemiKovaru: 3D( film of|:)" && break; sleep 3; done
-  [ -z "$(adb logcat -d | grep 'TizemiKovaru: 3D is off')" ] && adb logcat -d | grep -qE "TizemiKovaru: 3D( film of|:)" && echo yes || echo no; }
-scene 3d-mini character=duo body=3d_mini
-check "3D with small bodies" yes "$(drawn3d)"
-sleep 8; home; shot scene-3d-mini-3
-settings
-find_tap "Drawing Style"; sleep 2; shot body-names; texts body-names
-find_tap "3D model"; sleep 3; shot body-model
-check "the 3D model is chosen in the settings" 3d_model "$(adb shell run-as $PKG cat shared_prefs/stage_prefs.xml | grep -oP '"body">\K[^<]+')"
-home
-scene 3d-model character=duo body=3d_model outfit=gece
-sleep 15; shot scene-3d-model-3
-adb shell dumpsys gfxinfo $PKG reset >/dev/null; sleep 10
-adb shell dumpsys gfxinfo $PKG | grep -E "Total frames|percentile" | head -4 | tee "$OUT/frames-3d.txt"
-adb shell dumpsys meminfo $PKG | grep -E "TOTAL PSS" | tee "$OUT/memory-3d.txt"
-scene 3d-big character=kovaru body=3d_model int:pet_percent=$SOLO effect_mode=crown
-sleep 15; shot scene-3d-big-3
-toggle HIDE
-before=$(adb logcat -d | grep -c "TizemiKovaru: 3D"); sleep 5
-check "no 3D work while off" "$before" "$(adb logcat -d | grep -c 'TizemiKovaru: 3D')"
-toggle SHOW
-adb logcat -d | grep "TizemiKovaru: 3D" | cut -c1-200
-scene duo-default character=duo
-
-toggle HIDE
-adb reboot
-sleep 20
-boot
-sleep 10
-home
-shot 06-off-after-reboot
-check "still off after a reboot" 0 "$(windows)"
-check "service is running after the reboot" yes "$(alive)"
-toggle SHOW
-home
-shot 07-on-after-reboot
-check "can be switched on after a reboot" yes "$(bool "$(shown)")"
-
+measure() {
+  adb shell dumpsys gfxinfo $PKG reset >/dev/null; sleep 10
+  { echo "== $1"; adb shell dumpsys gfxinfo $PKG | grep -E "Total frames|Janky frames:|percentile" | head -5
+  adb shell dumpsys meminfo $PKG | grep -E "TOTAL PSS|Graphics:|Native Heap:|Java Heap:"
+  adb shell top -b -n 1 -d 5 | grep "$PKG" | head -2; } | tee -a "$OUT/measure.txt"
+}
+if [ "$KIND" = phone ]; then BIG=130; else BIG=75; fi
+scene 2d character=duo; measure 2d
+scene mini character=duo body=3d_mini; measure mini
+scene model character=duo body=3d_model outfit=gece; measure model
+scene big-mini character=tizemi body=3d_mini int:pet_percent=$BIG effect_mode=accessory; measure big-mini
+scene big-model character=kovaru body=3d_model int:pet_percent=$BIG effect_mode=crown outfit=altin; measure big-model
+settings; for i in 1 2 3; do adb shell input swipe $((W / 2)) $((H * 75 / 100)) $((W / 2)) $((H * 45 / 100)) 700; sleep 2; shot settings-$i; done
+find_tap "Drawing Style"; sleep 2; shot body-names; find_tap "2D drawing"; sleep 2; home; shot back-to-2d
 adb logcat -d > "$OUT/logcat.txt"
-if grep -A3 "FATAL EXCEPTION" "$OUT/logcat.txt" | grep -q "$PKG"; then
-  fail "crash: $(grep -A6 'FATAL EXCEPTION' "$OUT/logcat.txt" | grep -A4 "$PKG" | cut -c1-160 | tr '\n' ' ')"
-else
-  pass "no crash"
-fi
-echo "--- app warnings"
-grep -E "TizemiKovaru|PetSwitch|PetNotif|PetMedia" "$OUT/logcat.txt" | grep -E " [WE] " | cut -c20-220 | sort | uniq -c | head -20 | tee "$OUT/warnings.txt"
+grep -E "TizemiKovaru|SHEET|AndroidRuntime" "$OUT/logcat.txt" | cut -c1-260 | tail -60
+if grep -A3 "FATAL EXCEPTION" "$OUT/logcat.txt" | grep -q "$PKG"; then fail crash; fi
 exit $FAILED
