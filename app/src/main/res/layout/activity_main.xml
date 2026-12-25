@@ -126,7 +126,7 @@
 
                     <FrameLayout
                         android:layout_width="match_parent"
-                        android:layout_height="46dp">
+                        android:layout_height="@dimen/portrait">
                         <ImageView
                             android:id="@+id/imgTizemi"
                             android:layout_width="match_parent"
@@ -168,7 +168,7 @@
 
                     <FrameLayout
                         android:layout_width="match_parent"
-                        android:layout_height="46dp">
+                        android:layout_height="@dimen/portrait">
                         <ImageView
                             android:id="@+id/imgKovaru"
                             android:layout_width="match_parent"
@@ -210,7 +210,7 @@
 
                     <FrameLayout
                         android:layout_width="match_parent"
-                        android:layout_height="46dp">
+                        android:layout_height="@dimen/portrait">
                         <ImageView
                             android:id="@+id/imgDuoTizemi"
                             android:layout_width="match_parent"

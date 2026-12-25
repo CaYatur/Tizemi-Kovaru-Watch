@@ -2741,7 +2741,7 @@ class PetController(val density: Float) {
 
     // ---------------------------------------------------------------- level rewards drawing
 
-    /** Resolves the effect layers for the current mode: [sparkles, sakura, stars, snow, crown, headphones]. */
+    /** Resolves the effect layers for the current mode: [sparkles, confetti, stars, snow, crown, accessory]. */
     private fun effectLayers(): BooleanArray {
         val out = BooleanArray(6)
         when (effectMode) {
