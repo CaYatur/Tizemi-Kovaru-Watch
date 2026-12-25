@@ -59,6 +59,11 @@
 
     <!-- Look -->
     <string name="section_pet">Görünüm</string>
+    <string name="label_body">Çizim Türü</string>
+    <string name="body_2d">2D çizim</string>
+    <string name="body_3d_mini">3D mini</string>
+    <string name="body_3d_model">3D model</string>
+    <string name="toast_3d_failed">3D bu cihazda açılamadı, 2D çizimler gösteriliyor</string>
     <string name="label_outfit">Kıyafet</string>
     <string name="outfit_stage">Sahne</string>
     <string name="outfit_midnight">Gece</string>

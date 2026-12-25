@@ -292,6 +292,30 @@ if [ "$KIND" = phone ]; then
   adb shell settings put system user_rotation 0; sleep 6; home; shot big-upright-again
   check "still there after turning the phone" "yes yes" "$(visible pet) $(visible partner)"
 fi
+# ---- 3D: live on a phone, filmed once on a watch and then played from its cache
+adb logcat -c
+drawn3d() { local i; for i in $(seq 1 30); do adb logcat -d | grep -qE "TizemiKovaru: 3D( film of|:)" && break; sleep 3; done
+  [ -z "$(adb logcat -d | grep 'TizemiKovaru: 3D is off')" ] && adb logcat -d | grep -qE "TizemiKovaru: 3D( film of|:)" && echo yes || echo no; }
+scene 3d-mini character=duo body=3d_mini
+check "3D with small bodies" yes "$(drawn3d)"
+sleep 8; home; shot scene-3d-mini-3
+settings
+find_tap "Drawing Style"; sleep 2; shot body-names; texts body-names
+find_tap "3D model"; sleep 3; shot body-model
+check "the 3D model is chosen in the settings" 3d_model "$(adb shell run-as $PKG cat shared_prefs/stage_prefs.xml | grep -oP '"body">\K[^<]+')"
+home
+scene 3d-model character=duo body=3d_model outfit=gece
+sleep 15; shot scene-3d-model-3
+adb shell dumpsys gfxinfo $PKG reset >/dev/null; sleep 10
+adb shell dumpsys gfxinfo $PKG | grep -E "Total frames|percentile" | head -4 | tee "$OUT/frames-3d.txt"
+adb shell dumpsys meminfo $PKG | grep -E "TOTAL PSS" | tee "$OUT/memory-3d.txt"
+scene 3d-big character=kovaru body=3d_model int:pet_percent=$SOLO effect_mode=crown
+sleep 15; shot scene-3d-big-3
+toggle HIDE
+before=$(adb logcat -d | grep -c "TizemiKovaru: 3D"); sleep 5
+check "no 3D work while off" "$before" "$(adb logcat -d | grep -c 'TizemiKovaru: 3D')"
+toggle SHOW
+adb logcat -d | grep "TizemiKovaru: 3D" | cut -c1-200
 scene duo-default character=duo
 
 toggle HIDE

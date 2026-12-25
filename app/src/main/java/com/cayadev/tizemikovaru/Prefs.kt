@@ -15,6 +15,11 @@ object Prefs {
     const val KEY_LEAD = "lead_character"           // tizemi | kovaru: the last one chosen alone; leads in duo mode
     const val CHARACTER_DUO = "duo"
     val CHARACTERS = listOf(Hero.TIZEMI.id, Hero.KOVARU.id, CHARACTER_DUO)
+    const val KEY_BODY = "body"                     // drawings, or one of the two 3D looks
+    const val BODY_2D = "2d"
+    const val BODY_3D_SMALL = "3d_mini"
+    const val BODY_3D_REAL = "3d_model"
+    val BODIES = listOf(BODY_2D, BODY_3D_SMALL, BODY_3D_REAL)
     const val KEY_OUTFIT = "outfit"                 // one of Look.OUTFITS
     const val KEY_RACE = "race_"                    // + hero id -> Int, toys caught first in duo mode
     const val KEY_SHOW_EVERYWHERE = "show_everywhere" // legacy Boolean
@@ -177,6 +182,7 @@ object Prefs {
     fun chooseCharacter(p: SharedPreferences, id: String) {
         p.edit().apply { if (id != CHARACTER_DUO) putString(KEY_LEAD, id) }.putString(KEY_CHARACTER, id).apply()
     }
+    fun body(p: SharedPreferences): String = p.getString(KEY_BODY, null)?.takeIf { it in BODIES } ?: BODY_2D
     fun outfit(p: SharedPreferences): String = Look.outfitOrDefault(p.getString(KEY_OUTFIT, null))
     fun palette(p: SharedPreferences): Palette = Look.palette(lead(p), outfit(p))
     fun races(p: SharedPreferences, hero: Hero): Int = p.getInt(KEY_RACE + hero.id, 0)

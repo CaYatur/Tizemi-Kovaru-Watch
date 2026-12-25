@@ -37,6 +37,7 @@ import android.util.Log
 import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
+import android.widget.Toast
 import android.view.WindowInsets
 import android.graphics.Rect
 import android.view.accessibility.AccessibilityEvent
@@ -329,6 +330,9 @@ class PetAccessibilityService : AccessibilityService(), PetController.Host {
         removeWindows()
         clockView = null; petView = null; toyView = null; bubbleView = null; effectsView = null; partnerView = null
         largeJob++
+        bodies?.close(); bodies = null
+        if (::controller.isInitialized) controller.shots = null
+        no3D = false
         sprites = null
         partnerSprites = null
         petCurrentlyVisible = false
@@ -477,6 +481,34 @@ class PetAccessibilityService : AccessibilityService(), PetController.Host {
         updateLargeSprites()
     }
 
+    private var bodies: Bodies3D? = null
+    private var no3D = false
+
+    /** Drawings or 3D models, as set. The drawings stay loaded: they are shown until 3D is ready and if it fails. */
+    private fun updateBodies() {
+        val body = Prefs.body(prefs)
+        if (!active || body == Prefs.BODY_2D || no3D) {
+            bodies?.close(); bodies = null
+            controller.shots = null
+            return
+        }
+        val b = bodies ?: Bodies3D(this, !isWatch, littleMemory(), {
+            petView?.invalidate(); partnerView?.invalidate()
+        }) {
+            // this device can't do it: carry on with the drawings
+            no3D = true
+            updateBodies()
+            updateLargeSprites()
+            petView?.invalidate(); partnerView?.invalidate()
+            try { Toast.makeText(this, R.string.toast_3d_failed, Toast.LENGTH_LONG).show() } catch (_: Exception) {}
+        }.also { bodies = it }
+        val lead = Prefs.lead(prefs)
+        b.set(if (Prefs.duo(prefs)) listOf(lead, lead.other) else listOf(lead), Prefs.outfit(prefs), body == Prefs.BODY_3D_SMALL, controller.chosenSize())
+        controller.shots = b::shot
+    }
+
+    private fun littleMemory() = (getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager)?.isLowRamDevice ?: false
+
     private var smallIsReduced = false
     @Volatile private var largeJob = 0
     private val largeRunnable = Runnable { loadLargeSprites() }
@@ -495,10 +527,10 @@ class PetAccessibilityService : AccessibilityService(), PetController.Host {
             loadSprites()
             return
         }
+        updateBodies()
         val sets = listOfNotNull(sprites, partnerSprites)
-        val littleMemory = (getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager)?.isLowRamDevice ?: false
         // a game makes them smaller for a minute; no need to load anything for that
-        val side = Sprites.largeSide(controller.chosenSize(), sets.size > 1, littleMemory)
+        val side = if (bodies != null) 0 else Sprites.largeSide(controller.chosenSize(), sets.size > 1, littleMemory())
         val todo = sets.filter { it.largeSide != side }
         val job = ++largeJob
         if (side == 0) { todo.forEach { it.dropLarge() }; petView?.invalidate(); partnerView?.invalidate(); return }
@@ -1679,6 +1711,11 @@ class PetAccessibilityService : AccessibilityService(), PetController.Host {
                 clockView?.invalidate()
             }
             Prefs.KEY_PET_SIZE, Prefs.KEY_PET_PERCENT -> applyPetSize()
+            Prefs.KEY_BODY -> {
+                no3D = false // choosing it again tries again
+                updateLargeSprites()
+                requestFrame()
+            }
             Prefs.KEY_ACCEL -> {
                 controller.accelEnabled = Prefs.accelEnabled(p)
                 updateAccelRegistration()
@@ -1966,6 +2003,7 @@ class PetAccessibilityService : AccessibilityService(), PetController.Host {
                 }
                 controller.update(dt)
                 syncWindowPositions()
+                if (petCurrentlyVisible) bodies?.tick(controller)
                 petView?.invalidate()
                 refreshClockIfChanged()
             } catch (e: Throwable) {

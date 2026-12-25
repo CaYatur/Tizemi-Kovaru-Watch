@@ -16,7 +16,7 @@ Carry them, throw them, pat them, let them race for a toy, and watch them dance 
 | :---: | :---: | :---: | :---: |
 | <img src="docs/watch-duo.png" alt="Both characters on a watch face" width="200"> | <img src="docs/watch-kovaru.png" alt="Kovaru with headphones" width="200"> | <img src="docs/settings-tizemi.png" alt="Settings in Tizemi's colours" width="200"> | <img src="docs/settings-kovaru.png" alt="Settings in Kovaru's colours" width="200"> |
 
-<p align="center"><img src="docs/phone.webp" alt="On a phone: both at a large size, Kovaru at 150%, the Golden Encore outfit and the size slider" width="820"></p>
+<p align="center"><img src="docs/phone.webp" alt="On a phone: both in a large size, Kovaru at 150%, the 3D mini pair and Kovaru as a 3D model" width="820"></p>
 
 ## Characters
 
@@ -29,6 +29,7 @@ Each has five outfits (Stage, Midnight, Daylight, Neon, Golden Encore) and 16 dr
 ## What they do
 
 - **Size:** from a small companion to a character taller than the phone is wide. Five named sizes, and a slider for everything in between. On a phone, each of the two can be as tall as the screen is wide.
+- **2D or 3D:** drawings, or their own 3D models, as **3D mini** with the big heads of the drawings or as **3D model** with real proportions. A phone draws them live; a watch films the movements once and plays them as short loops, which saves battery. If 3D cannot start, the drawings are shown.
 - **Touch:** tap to poke, double-tap for hearts, rub the head to pat, drag to carry, flick to throw. Hold a character and it throws its toy.
 - **Clock:** a floating clock in 6 designs and 5 fonts that they push, steal and sit on. You can drag it too.
 - **Games:** Toy Rain, Hide and Seek, Hoop Throw and Tap to the Beat, with best scores.
@@ -46,7 +47,7 @@ Quick ways: the watch tile or the "T & K On/Off" entry in the watch's app list, 
 Needs Wear OS 3 or newer (API 30), or Android 11 or newer.
 
 1. Get the APK from [Releases](../../releases), or build it (below).
-2. On a phone, open the file. For a watch: `adb install -r Tizemi-Kovaru-1.1.2.apk`. Before that, turn on Wireless debugging in the watch's Developer options and connect with `adb pair` and `adb connect`.
+2. On a phone, open the file. For a watch: `adb install -r Tizemi-Kovaru-1.2.0.apk`. Before that, turn on Wireless debugging in the watch's Developer options and connect with `adb pair` and `adb connect`.
 3. Open the app and turn on **Tizemi & Kovaru Overlay** under Accessibility.
 
 Releases are signed with one key, so a newer one installs over an older one. A build of your own, or the test version 1.0.0, has another signature: uninstall it first.
@@ -74,9 +75,9 @@ SHA-256 of the signing certificate, to check a download with `apksigner verify -
 ## Credits and licences
 
 - **Code:** [MIT](LICENSE), © 2026 Çağan Turgut (CaYaDev). It grew out of [MikuWatch](https://github.com/CaYatur/MikuWatch), by the same author and under the same licence. That project stays separate and none of its artwork is here.
-- **Characters:** the drawings and the app icon are not under the MIT licence. They are licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). When you reuse them, credit:
+- **Characters:** the drawings, the 3D models and the app icon are not under the MIT licence. They are licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). When you reuse them, credit:
   - Kovaru, Çağan Turgut, CC BY 4.0, https://github.com/CaYatur/Kovaru
   - Tizemi, Çağan Turgut, CC BY 4.0, https://github.com/CaYatur/Tizemi
 
-  The poses here were rendered from those models. The author asks that both, adult stage performers, not be used in sexual or hateful content, or presented as speaking for him.
+  The drawings here were rendered from those models, and the 3D models in `app/src/main/assets/3d` are lighter copies of them (about 78,000 and 65,000 triangles) with the bodies, outfits, faces and movements by the same author. The author asks that both, adult stage performers, not be used in sexual or hateful content, or presented as speaking for him.
 - **Fonts:** CaYa Font by Çağan Turgut; Pixelify Sans under the [SIL Open Font License 1.1](https://scripts.sil.org/OFL).
